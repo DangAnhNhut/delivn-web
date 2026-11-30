@@ -47,7 +47,12 @@ const apiMessages: Record<string, Omit<CheckoutErrorPresentation, "canRetry">> =
   },
   SHIPPING_QUOTE_REQUIRED: {
     message:
-      "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.",
+      "Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển trước khi hoàn tất đơn hàng.",
+    cartActionRecommended: false,
+  },
+  ORDER_SUBMISSION_DISABLED: {
+    message:
+      "Chức năng tiếp nhận đơn hàng trực tuyến đang trong quá trình hoàn thiện thanh toán và vận hành. Quý khách có thể xem trước giỏ hàng, phí vận chuyển và tổng thanh toán.",
     cartActionRecommended: false,
   },
   INTERNAL_ERROR: {

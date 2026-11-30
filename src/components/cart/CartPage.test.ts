@@ -198,10 +198,14 @@ describe("CartPage", () => {
     });
 
     expect(container.textContent).toContain("TẠM TÍNH");
+    expect(container.textContent).toContain("PHÍ VẬN CHUYỂN");
+    expect(container.textContent).toContain("Miễn phí vận chuyển");
+    expect(container.textContent).not.toContain("+0");
+    expect(container.textContent).not.toMatch(/phụ thu/i);
+    expect(container.querySelector("svg")).not.toBeNull();
     expect(container.textContent).toContain(
       "Giá và tình trạng sản phẩm sẽ được xác nhận lại khi thanh toán.",
     );
-    expect(container.textContent).not.toContain("PHÍ VẬN CHUYỂN");
     expect(container.querySelector('a[href="/thanh-toan"]')?.textContent).toContain(
       "TIẾP TỤC THANH TOÁN",
     );
@@ -209,5 +213,19 @@ describe("CartPage", () => {
       "TIẾP TỤC CHỌN CÀ PHÊ",
     );
     expect(fetchSpy).toHaveBeenCalledWith("/api/products", { cache: "no-store" });
+  });
+
+  it("shows +25.000 ₫ shipping fee when subtotal is 1.000.000 VND or above", async () => {
+    const highValueItem = {
+      ...first,
+      unitPriceVndSnapshot: 200_000,
+      quantity: 5,
+    };
+    await renderCart([highValueItem]);
+
+    expect(container.textContent).toContain("PHÍ VẬN CHUYỂN");
+    expect(container.textContent).toContain("+25.000");
+    expect(container.textContent).toContain("1.025.000");
+    expect(container.textContent).not.toMatch(/phụ thu/i);
   });
 });

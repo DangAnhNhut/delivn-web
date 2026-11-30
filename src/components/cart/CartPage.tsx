@@ -4,12 +4,14 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { ShippingTruckIcon } from "@/components/shipping/ShippingTruckIcon";
 import { MAX_QUANTITY_PER_VARIANT } from "@/contracts";
 import {
   selectCartItemCount,
   selectCartLineTotalVnd,
   selectCartSubtotalVnd,
 } from "@/lib/cart/cart-selectors";
+import { calculateSimplifiedShipping } from "@/lib/shipping/simplified-shipping";
 import {
   formatVnd,
   getCartProductDisplayImage,
@@ -313,6 +315,44 @@ export function CartPage() {
                   {formatVnd(subtotalVnd)}
                 </p>
               </div>
+              {(() => {
+                const shipping = calculateSimplifiedShipping(Number(subtotalVnd));
+                const estimatedTotal = subtotalVnd + BigInt(shipping.amountVnd);
+                return (
+                  <>
+                    <div className="mt-4 border-t border-border/60 pt-4">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <p className="text-xs font-bold tracking-[0.16em] text-foreground-muted uppercase">
+                          PHÍ VẬN CHUYỂN
+                        </p>
+                        {shipping.isFreeShipping ? (
+                          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.06em] text-accent">
+                            <ShippingTruckIcon className="size-4 shrink-0" />
+                            <span>Miễn phí vận chuyển</span>
+                          </p>
+                        ) : (
+                          <p className="text-sm font-semibold text-foreground">
+                            +{formatVnd(shipping.amountVnd)}
+                          </p>
+                        )}
+                      </div>
+                      {shipping.isFreeShipping ? (
+                        <p className="mt-1.5 text-xs text-foreground-muted">
+                          {shipping.note}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-4">
+                      <p className="text-xs font-bold tracking-[0.16em] text-foreground uppercase">
+                        TỔNG CỘNG
+                      </p>
+                      <p className="text-xl font-bold text-accent sm:text-2xl">
+                        {formatVnd(estimatedTotal)}
+                      </p>
+                    </div>
+                  </>
+                );
+              })()}
               <p className="mt-5 text-sm leading-relaxed text-foreground-muted">
                 Giá và tình trạng sản phẩm sẽ được xác nhận lại khi thanh toán. Yêu cầu đăng nhập tài khoản DELIVN trước khi thanh toán; mỗi quy cách tối đa {MAX_QUANTITY_PER_VARIANT} đơn vị/đơn.
               </p>

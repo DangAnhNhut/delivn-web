@@ -86,4 +86,23 @@ describe("POST /api/checkout ownership", () => {
     expect(response.status).toBe(400);
     expect(mocks.createOrder).not.toHaveBeenCalled();
   });
+
+  it("fails closed with HTTP 503 ORDER_SUBMISSION_DISABLED when order submission gate is disabled", async () => {
+    const prevDisable = process.env.DELIVN_TEST_DISABLE_ORDER_SUBMISSION;
+    process.env.DELIVN_TEST_DISABLE_ORDER_SUBMISSION = "true";
+    try {
+      const userId = "00000000-0000-4000-8000-000000000077";
+      mocks.getSession.mockResolvedValue({ user: { id: userId } });
+      const response = await POST(new Request("http://local/api/checkout", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      }));
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toMatchObject({ error: { code: "ORDER_SUBMISSION_DISABLED" } });
+      expect(mocks.createOrder).not.toHaveBeenCalled();
+    } finally {
+      if (prevDisable === undefined) delete process.env.DELIVN_TEST_DISABLE_ORDER_SUBMISSION;
+      else process.env.DELIVN_TEST_DISABLE_ORDER_SUBMISSION = prevDisable;
+    }
+  });
 });

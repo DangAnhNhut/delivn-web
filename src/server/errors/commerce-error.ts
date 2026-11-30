@@ -54,7 +54,7 @@ export class PriceChangedError extends CommerceError {
 
 export class ShippingQuoteRequiredError extends CommerceError {
   constructor(
-    message = "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.",
+    message = "Vui lòng cung cấp địa chỉ nhận hàng hợp lệ để xác nhận phí vận chuyển trước khi hoàn tất đơn hàng.",
   ) {
     super("SHIPPING_QUOTE_REQUIRED", message, 422);
   }

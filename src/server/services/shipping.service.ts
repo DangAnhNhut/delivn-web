@@ -1,16 +1,12 @@
+import { calculateSimplifiedShipping } from "@/lib/shipping/simplified-shipping";
+
 /**
- * DELIVN CARRIER-AGNOSTIC SHIPPING QUOTE ARCHITECTURE
+ * DELIVN SIMPLIFIED SHIPPING QUOTE ARCHITECTURE
  *
- * COMMERCIAL & LEGAL REQUIREMENTS:
- * - Delivery is fulfilled via third-party logistics providers (GHN, J&T Express, etc.).
- * - Delivery provider is variable; shipping fee is variable based on carrier tariffs and address.
- * - Blanket free shipping is NOT approved.
- * - shippingFee = 0 must NEVER be interpreted as free shipping.
- * - Checkout CANNOT finalize an order when the shipping charge is unknown or unquoted.
- *
- * AUDIT STATUS:
- * - SHIPPING_RATE_INTEGRATION_REQUIRED = true
- * - SHIPPING_PRODUCTION_SAFE = false (until real carrier credentials and tariffs are configured)
+ * - Nationwide delivery (Vietnam).
+ * - subtotal < 1,000,000 VND -> 0 VND ("Miễn phí vận chuyển").
+ * - subtotal >= 1,000,000 VND -> 25,000 VND ("Phí vận chuyển").
+ * - Carrier-agnostic: DELIVN selects an appropriate carrier during order fulfillment.
  */
 
 export type ShippingQuoteStatus =
@@ -144,6 +140,31 @@ export class ShippingQuoteService {
   }
 }
 
+export class SimplifiedShippingQuoteProvider implements ShippingQuoteProvider {
+  readonly id = "delivn-simplified-shipping";
+  readonly name = "Giao hàng toàn quốc DELIVN";
+
+  quote(request: ShippingQuoteRequest): ShippingQuoteResult {
+    const { amountVnd } = calculateSimplifiedShipping(request.subtotalVnd);
+    return {
+      status: "QUOTED",
+      quote: {
+        amountVnd,
+        providerId: this.id,
+        providerName: this.name,
+        destination: {
+          address: request.address,
+          provinceCode: request.provinceCode,
+          communeCode: request.communeCode,
+        },
+        weightGrams: request.weightGrams ?? 500,
+        orderValueVnd: request.subtotalVnd,
+        quotedAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
 export function resolveActiveProvider(options?: { forceNull?: boolean }): ShippingQuoteProvider {
   if (options?.forceNull) {
     return new NullShippingQuoteProvider();
@@ -160,7 +181,7 @@ export function resolveActiveProvider(options?: { forceNull?: boolean }): Shippi
       return new FakeTestShippingQuoteProvider(Number.isFinite(rate) && rate > 0 ? rate : 30_000);
     }
   }
-  return new NullShippingQuoteProvider();
+  return new SimplifiedShippingQuoteProvider();
 }
 
 export function createDefaultShippingQuoteService(

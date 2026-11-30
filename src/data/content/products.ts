@@ -95,7 +95,7 @@ export const SHARED_COFFEE_SPECS = {
     "Không sử dụng nếu dị ứng với thành phần của sản phẩm.",
   ],
   deliveryNote:
-    "Thời gian giao hàng dự kiến từ 3–5 ngày kể từ khi đơn hàng được bàn giao cho đơn vị vận chuyển. Thời gian nhận hàng thực tế có thể thay đổi tùy theo khu vực và tình trạng vận chuyển. Phí vận chuyển được tính theo biểu phí của đơn vị vận chuyển tại bước thanh toán.",
+    "DELIVN giao hàng toàn quốc. Miễn phí vận chuyển cho đơn hàng dưới 1.000.000 đ; đơn hàng từ 1.000.000 đ trở lên áp dụng phí vận chuyển 25.000 đ. Thời gian giao hàng dự kiến: TP.HCM 2–3 ngày; Hà Nội 4–7 ngày; một số khu vực khác sẽ được xác nhận khi xử lý đơn hàng.",
   returnNote:
     "Sản phẩm được hỗ trợ đổi trả theo chính sách hiện hành trong vòng 07 ngày kể từ ngày nhận hàng. Khách hàng vui lòng quay video toàn bộ quá trình mở kiện hàng để shop có cơ sở kiểm tra và hỗ trợ nhanh chóng nếu sản phẩm phát sinh vấn đề.",
 } as const;

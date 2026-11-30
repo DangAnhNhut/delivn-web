@@ -7,6 +7,7 @@ import {
   validationErrorResponse,
 } from "@/server/http/api-errors";
 import { getSessionFromHeaders } from "@/server/auth/session";
+import { isOrderSubmissionEnabled } from "@/server/config/order-submission-gate";
 import { normalizeCheckoutInput } from "@/server/validation/checkout-normalization";
 import { checkoutSchema } from "@/server/validation/checkout.schema";
 
@@ -20,6 +21,19 @@ export async function POST(request: Request): Promise<Response> {
     return unexpectedErrorResponse(error);
   }
   if (!session) return authenticationRequiredResponse();
+
+  if (!isOrderSubmissionEnabled()) {
+    return Response.json(
+      {
+        error: {
+          code: "ORDER_SUBMISSION_DISABLED",
+          message:
+            "Chức năng tiếp nhận đơn hàng trực tuyến đang trong quá trình hoàn thiện thanh toán và vận hành. Quý khách có thể xem trước giỏ hàng, phí vận chuyển và tổng thanh toán.",
+        },
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   let input: unknown;
   try {

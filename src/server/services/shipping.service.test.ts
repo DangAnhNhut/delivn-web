@@ -5,6 +5,7 @@ import {
   FakeTestShippingQuoteProvider,
   NullShippingQuoteProvider,
   ShippingQuoteService,
+  SimplifiedShippingQuoteProvider,
   type ShippingQuoteRequest,
 } from "./shipping.service";
 
@@ -68,10 +69,30 @@ describe("ShippingQuote architecture & safety", () => {
     expect(zeroSubtotal.status).toBe("UNAVAILABLE");
   });
 
-  it("createDefaultShippingQuoteService returns Null provider when no carrier env is set", async () => {
+  it("createDefaultShippingQuoteService uses SimplifiedShippingQuoteProvider with < 1M free and >= 1M 25k", async () => {
     const service = createDefaultShippingQuoteService();
-    const result = await service.getQuote(sampleRequest);
+    const under1M = await service.getQuote({ ...sampleRequest, subtotalVnd: 999_999 });
+    expect(under1M.status).toBe("QUOTED");
+    if (under1M.status === "QUOTED") {
+      expect(under1M.quote.amountVnd).toBe(0);
+      expect(under1M.quote.providerId).toBe("delivn-simplified-shipping");
+    }
 
-    expect(result.status).toBe("UNAVAILABLE");
+    const exactly1M = await service.getQuote({ ...sampleRequest, subtotalVnd: 1_000_000 });
+    expect(exactly1M.status).toBe("QUOTED");
+    if (exactly1M.status === "QUOTED") {
+      expect(exactly1M.quote.amountVnd).toBe(25_000);
+    }
+
+    const above1M = await service.getQuote({ ...sampleRequest, subtotalVnd: 1_021_000 });
+    expect(above1M.status).toBe("QUOTED");
+    if (above1M.status === "QUOTED") {
+      expect(above1M.quote.amountVnd).toBe(25_000);
+    }
+  });
+
+  it("SimplifiedShippingQuoteProvider does not depend on fixed carrier", () => {
+    const provider = new SimplifiedShippingQuoteProvider();
+    expect(provider.id).toBe("delivn-simplified-shipping");
   });
 });

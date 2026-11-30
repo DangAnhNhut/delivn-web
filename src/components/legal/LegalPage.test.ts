@@ -62,7 +62,9 @@ describe("DELIVN legal content", () => {
     );
     expect(termsHtml).toContain("đã bao gồm thuế giá trị gia tăng (VAT)");
     expect(termsHtml).toContain("hóa đơn điện tử");
-    expect(termsHtml).toContain("GHN");
+    expect(termsHtml).toContain("Miễn phí vận chuyển");
+    expect(termsHtml).toContain("25.000 đ");
+    expect(termsHtml).not.toMatch(/phụ thu/i);
 
     const paymentHtml = renderToStaticMarkup(
       createElement(LegalPage, { page: LEGAL_PAGES["/chinh-sach-thanh-toan"] }),
@@ -74,9 +76,13 @@ describe("DELIVN legal content", () => {
     const shippingHtml = renderToStaticMarkup(
       createElement(LegalPage, { page: LEGAL_PAGES["/chinh-sach-van-chuyen"] }),
     );
-    expect(shippingHtml).toContain("34 tỉnh, thành phố");
-    expect(shippingHtml).toContain("biểu phí thực tế của đơn vị vận chuyển");
-    expect(shippingHtml).not.toContain("Miễn phí vận chuyển");
+    expect(shippingHtml).toContain("giao hàng toàn quốc");
+    expect(shippingHtml).toContain("Miễn phí vận chuyển");
+    expect(shippingHtml).toContain("25.000 đ");
+    expect(shippingHtml).toContain("TP.HCM: 2–3 ngày");
+    expect(shippingHtml).toContain("Hà Nội: 4–7 ngày");
+    expect(shippingHtml).toContain("không cam kết một hãng cố định");
+    expect(shippingHtml).not.toMatch(/phụ thu|GHN|J&amp;T|hỏa tốc|đồng kiểm/i);
 
     const returnHtml = renderToStaticMarkup(
       createElement(LegalPage, { page: LEGAL_PAGES["/chinh-sach-doi-tra-hoan-tien"] }),

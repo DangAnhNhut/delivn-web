@@ -1,3 +1,4 @@
+import { ShippingTruckIcon } from "@/components/shipping/ShippingTruckIcon";
 import type { CartItem } from "@/lib/cart/cart-types";
 import {
   selectCartLineTotalVnd,
@@ -12,7 +13,8 @@ type CheckoutSummaryProps = {
 
 export function CheckoutSummary({ items, shippingFeeVnd }: CheckoutSummaryProps) {
   const subtotal = selectCartSubtotalVnd(items);
-  const isShippingQuoted = typeof shippingFeeVnd === "number" && shippingFeeVnd > 0;
+  const isShippingQuoted = typeof shippingFeeVnd === "number" && shippingFeeVnd >= 0;
+  const isFreeShipping = isShippingQuoted && shippingFeeVnd === 0;
   const totalPayable = isShippingQuoted ? subtotal + BigInt(shippingFeeVnd) : null;
 
   return (
@@ -58,17 +60,31 @@ export function CheckoutSummary({ items, shippingFeeVnd }: CheckoutSummaryProps)
         </div>
 
         {/* Shipping line */}
-        <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border/60 pt-4">
-          <p className="text-[10px] font-bold tracking-[0.16em] text-foreground uppercase">
-            PHÍ VẬN CHUYỂN
-          </p>
-          <p
-            className={`text-xs font-semibold tracking-[0.08em] uppercase ${
-              isShippingQuoted ? "text-foreground font-mono" : "text-foreground-muted"
-            }`}
-          >
-            {isShippingQuoted ? formatVnd(shippingFeeVnd) : "Chưa xác định"}
-          </p>
+        <div className="mt-4 border-t border-border/60 pt-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-[10px] font-bold tracking-[0.16em] text-foreground uppercase">
+              PHÍ VẬN CHUYỂN
+            </p>
+            {isFreeShipping ? (
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.06em] text-accent">
+                <ShippingTruckIcon className="size-4 shrink-0" />
+                <span>Miễn phí vận chuyển</span>
+              </p>
+            ) : (
+              <p
+                className={`text-xs font-semibold tracking-[0.08em] uppercase ${
+                  isShippingQuoted ? "text-foreground font-mono" : "text-foreground-muted"
+                }`}
+              >
+                {isShippingQuoted ? `+${formatVnd(shippingFeeVnd)}` : "Chưa xác định"}
+              </p>
+            )}
+          </div>
+          {isFreeShipping ? (
+            <p className="mt-1.5 text-xs text-foreground-muted">
+              Đơn hàng của bạn được miễn phí vận chuyển.
+            </p>
+          ) : null}
         </div>
 
         {/* Total line (only authoritative when shipping is quoted) */}
@@ -83,12 +99,12 @@ export function CheckoutSummary({ items, shippingFeeVnd }: CheckoutSummaryProps)
           </div>
         ) : (
           <p className="mt-3 text-xs leading-relaxed text-foreground-muted">
-            Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.
+            Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển và tổng thanh toán.
           </p>
         )}
 
         <p className="mt-5 border-t border-border pt-5 text-xs leading-relaxed text-foreground-muted">
-          Giá sản phẩm là giá bán cuối cùng đã bao gồm thuế giá trị gia tăng (VAT). DELIVN hỗ trợ xuất hóa đơn điện tử theo yêu cầu.
+          Giao hàng toàn quốc (TP.HCM 2–3 ngày, Hà Nội 4–7 ngày; khu vực khác xác nhận khi xử lý đơn). Giá sản phẩm là giá bán cuối cùng đã bao gồm thuế giá trị gia tăng (VAT).
         </p>
       </div>
     </aside>

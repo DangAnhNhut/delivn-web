@@ -83,9 +83,13 @@ function cloneCartItems(items: readonly CartItem[]): CartItem[] {
 
 type CheckoutClientProps = {
   initialShippingQuote?: ShippingQuote | null;
+  orderSubmissionEnabled?: boolean;
 };
 
-export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
+export function CheckoutClient({
+  initialShippingQuote,
+  orderSubmissionEnabled = true,
+}: CheckoutClientProps) {
   const {
     items,
     isHydrated,
@@ -142,12 +146,16 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
   const isShippingValid =
     shippingQuote !== null &&
     typeof shippingQuote.amountVnd === "number" &&
-    shippingQuote.amountVnd > 0;
+    shippingQuote.amountVnd >= 0;
   const pricingBlocked =
     hasUnconfirmedPriceChanges ||
     hasUnavailableItems ||
     (initialShippingQuote === undefined && pricingStatus === "error");
-  const isSubmitBlocked = isUncertain || !isShippingValid || pricingBlocked;
+  const isSubmitBlocked =
+    !orderSubmissionEnabled || isUncertain || !isShippingValid || pricingBlocked;
+  const submitBlockedReason = !orderSubmissionEnabled
+    ? "Chức năng tiếp nhận đơn hàng trực tuyến đang trong quá trình hoàn thiện thanh toán và vận hành. Quý khách có thể kiểm tra trước phí vận chuyển và tổng thanh toán tại đây."
+    : undefined;
 
   useEffect(() => {
     if (!isHydrated || items.length === 0 || initialShippingQuote !== undefined) {
@@ -182,7 +190,13 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active) return;
-        if (data && data.status === "QUOTED" && data.quote && data.quote.amountVnd > 0) {
+        if (
+          data &&
+          data.status === "QUOTED" &&
+          data.quote &&
+          typeof data.quote.amountVnd === "number" &&
+          data.quote.amountVnd >= 0
+        ) {
           setFetchedQuoteState({ quoteKey: currentQuoteKey, quote: data.quote });
         } else {
           setFetchedQuoteState(null);
@@ -271,9 +285,20 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
       return;
     }
 
+    if (!orderSubmissionEnabled) {
+      setSubmission({
+        status: "error",
+        message:
+          "Chức năng tiếp nhận đơn hàng trực tuyến đang trong quá trình hoàn thiện thanh toán và vận hành.",
+        cartActionRecommended: false,
+      });
+      submittingRef.current = false;
+      return;
+    }
+
     if (!isShippingValid) {
       const message =
-        "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.";
+        "Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển trước khi hoàn tất đơn hàng.";
       setSubmission({
         status: "error",
         message,
@@ -540,6 +565,7 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
                 fieldErrors={fieldErrors}
                 isSubmitting={isSubmitting}
                 submitBlocked={isSubmitBlocked}
+                submitBlockedReason={submitBlockedReason}
                 termsAccepted={termsAccepted}
                 termsError={termsError}
                 onChange={updateField}

@@ -256,7 +256,11 @@ export function createCheckoutService<TTransaction = DbTransaction>(
           weightGrams: totalWeightGrams,
         });
 
-        if (quoteResult.status !== "QUOTED" || quoteResult.quote.amountVnd <= 0) {
+        if (
+          quoteResult.status !== "QUOTED" ||
+          !Number.isInteger(quoteResult.quote.amountVnd) ||
+          quoteResult.quote.amountVnd < 0
+        ) {
           throw new ShippingQuoteRequiredError(
             quoteResult.status === "UNAVAILABLE" ? quoteResult.reason : undefined,
           );

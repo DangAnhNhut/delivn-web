@@ -388,14 +388,14 @@ describe("checkout service", () => {
     expect(harness.getState()).toEqual(beforeState);
   });
 
-  it("rejects order creation when shipping quote is zero (no fake free shipping)", async () => {
+  it("allows order creation when shipping quote is zero for free shipping", async () => {
     const harness = createHarness({
       shippingQuoteResult: {
         status: "QUOTED",
         quote: {
           amountVnd: 0,
-          providerId: "test",
-          providerName: "Test",
+          providerId: "delivn-simplified-shipping",
+          providerName: "Giao hàng toàn quốc DELIVN",
           destination: { address: input.customer.address },
           weightGrams: 500,
           orderValueVnd: 470_000,
@@ -403,12 +403,14 @@ describe("checkout service", () => {
         },
       },
     });
-    const beforeState = structuredClone(harness.getState());
 
-    await expect(harness.service.createOrder(input, ownership)).rejects.toBeInstanceOf(
-      ShippingQuoteRequiredError,
-    );
-    expect(harness.getState()).toEqual(beforeState);
+    const result = await harness.service.createOrder(input, ownership);
+    expect(result.totalVnd).toBe(470_000);
+    expect(harness.getState().orders[0]).toMatchObject({
+      subtotalVnd: 470_000,
+      shippingFeeVnd: 0,
+      totalVnd: 470_000,
+    });
   });
 
   it("rejects order creation when shipping quote is negative", async () => {

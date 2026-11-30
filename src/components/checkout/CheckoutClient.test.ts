@@ -271,7 +271,7 @@ describe("CheckoutClient hydration and form", () => {
     expect(container.textContent).toContain("PHÍ VẬN CHUYỂN");
     expect(container.textContent).toContain("Chưa xác định");
     expect(container.textContent).toContain(
-      "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.",
+      "Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển và tổng thanh toán.",
     );
     expect(container.textContent).not.toContain("0 đ");
     expect(container.textContent).not.toContain("Miễn phí");
@@ -288,7 +288,7 @@ describe("CheckoutClient hydration and form", () => {
 
     expect(fetcher).not.toHaveBeenCalled();
     const errorSummary = container.querySelector<HTMLElement>("[data-checkout-error]");
-    expect(errorSummary?.textContent).toContain("Phí vận chuyển cần được xác định");
+    expect(errorSummary?.textContent).toContain("Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển");
   });
 
   it("requires a fresh commune selection whenever the province changes", async () => {

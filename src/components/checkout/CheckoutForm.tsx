@@ -16,6 +16,7 @@ type CheckoutFormProps = {
   fieldErrors: Partial<Record<CheckoutFieldName, string>>;
   isSubmitting: boolean;
   submitBlocked: boolean;
+  submitBlockedReason?: string;
   termsAccepted: boolean;
   termsError?: string;
   onChange: (field: CheckoutFieldName, value: string) => void;
@@ -54,6 +55,7 @@ export function CheckoutForm({
   fieldErrors,
   isSubmitting,
   submitBlocked,
+  submitBlockedReason,
   termsAccepted,
   termsError,
   onChange,
@@ -302,7 +304,8 @@ export function CheckoutForm({
           data-shipping-blocked-notice
           className="mt-6 text-center text-xs leading-relaxed text-foreground-muted"
         >
-          Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.
+          {submitBlockedReason ??
+            "Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển trước khi đặt hàng."}
         </p>
       ) : null}
 

@@ -139,8 +139,9 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
       {
         title: "GIAO NHẬN VÀ PHÍ VẬN CHUYỂN",
         paragraphs: [
-          "DELIVN giao hàng toàn quốc trên 34 tỉnh, thành phố trực thuộc Trung ương thông qua các đơn vị dịch vụ logistics bên thứ ba uy tín (như GHN, J&T Express hoặc đối tác vận chuyển phù hợp khác).",
-          "Phí vận chuyển được tính theo biểu phí thực tế của đơn vị vận chuyển đối tác dựa trên khối lượng kiện hàng và địa chỉ nhận hàng. Website không áp dụng chính sách miễn phí vận chuyển mặc định.",
+          "DELIVN giao hàng toàn quốc. Đơn vị vận chuyển do DELIVN chủ động lựa chọn để phù hợp với từng đơn hàng, không cam kết cố định một hãng vận chuyển.",
+          "Đơn hàng có tổng giá trị sản phẩm dưới 1.000.000 đ được Miễn phí vận chuyển. Đơn hàng từ 1.000.000 đ trở lên áp dụng Phí vận chuyển 25.000 đ.",
+          "Thời gian giao hàng dự kiến: TP.HCM 2–3 ngày; Hà Nội 4–7 ngày. Thời gian giao hàng tại một số khu vực khác sẽ được xác nhận khi xử lý đơn hàng.",
         ],
       },
       {
@@ -250,28 +251,29 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
     eyebrow: "CHÍNH SÁCH VẬN CHUYỂN",
     title: "GIAO NHẬN HÀNG HÓA.",
     description:
-      "Quy định về phạm vi giao hàng, đối tác vận chuyển, cách tính cước phí và thời gian giao hàng.",
-    updated: "13/11/2026",
+      "Quy định về phạm vi giao hàng toàn quốc, phí vận chuyển và thời gian giao hàng dự kiến tại DELIVN.",
+    updated: "30/11/2026",
     sections: [
       {
         title: "PHẠM VI VÀ ĐƠN VỊ VẬN CHUYỂN",
         items: [
-          "Phạm vi giao hàng: Áp dụng trên toàn quốc tại tất cả 34 tỉnh, thành phố trực thuộc Trung ương của Việt Nam.",
-          "Đơn vị vận chuyển: DELIVN liên kết với các đơn vị dịch vụ logistics bên thứ ba chuyên nghiệp (như GHN, J&T Express hoặc đối tác vận chuyển phù hợp khác) để đảm bảo hàng hóa đến tay khách hàng nhanh chóng và an toàn.",
+          "Phạm vi giao hàng: DELIVN giao hàng toàn quốc.",
+          "Đơn vị vận chuyển: Do DELIVN chủ động lựa chọn đơn vị vận chuyển phù hợp cho từng đơn hàng, không cam kết một hãng cố định.",
         ],
       },
       {
-        title: "CƯỚC PHÍ VẬN CHUYỂN",
-        paragraphs: [
-          "Cước phí vận chuyển không phải là một mức cố định và website không áp dụng chính sách miễn phí vận chuyển mặc định.",
-          "Phí giao hàng được tính toán dựa trên biểu phí thực tế của đơn vị vận chuyển đối tác, phụ thuộc vào khối lượng kiện hàng, kích thước đóng gói và địa bàn nhận hàng cụ thể của khách hàng.",
+        title: "PHÍ VẬN CHUYỂN",
+        items: [
+          "Đơn hàng dưới 1.000.000 đ: Miễn phí vận chuyển.",
+          "Đơn hàng từ 1.000.000 đ trở lên: Phí vận chuyển 25.000 đ.",
         ],
       },
       {
         title: "THỜI GIAN GIAO HÀNG DỰ KIẾN",
-        paragraphs: [
-          "Thời gian giao hàng phụ thuộc vào địa chỉ nhận hàng của khách hàng, đơn vị dịch vụ logistics được lựa chọn và điều kiện cung ứng dịch vụ thực tế của đơn vị vận chuyển.",
-          "Trong trường hợp phát sinh chậm trễ do điều kiện thời tiết hoặc sự cố vận hành khách quan, DELIVN sẽ phối hợp chặt chẽ với đối tác chuyển phát để thông báo và cập nhật tiến độ kịp thời tới khách hàng.",
+        items: [
+          "TP.HCM: 2–3 ngày.",
+          "Hà Nội: 4–7 ngày.",
+          "DELIVN giao hàng toàn quốc. Thời gian giao hàng tại một số khu vực khác sẽ được xác nhận khi xử lý đơn hàng.",
         ],
       },
     ],
