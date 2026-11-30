@@ -1,6 +1,11 @@
 import type { OrderDTO } from "@/contracts";
 import { withTransaction, type DbTransaction } from "@/server/db";
 import {
+  buildTransferReference,
+  buildVietQrPayload,
+} from "@/lib/payment/vietqr";
+import { getBankTransferConfig } from "@/server/config/bank-transfer";
+import {
   CheckoutValidationError,
   InsufficientInventoryError,
   ItemUnavailableError,
@@ -124,7 +129,8 @@ export function createCheckoutService<TTransaction = DbTransaction>(
       input: NormalizedCheckoutInput,
       ownership: CheckoutOwnership,
     ): Promise<OrderDTO> {
-      if (input.paymentMethod === "bank_transfer") {
+      const bankConfig = getBankTransferConfig();
+      if (input.paymentMethod === "bank_transfer" && !bankConfig.enabled) {
         throw new CheckoutValidationError(
           "Phương thức thanh toán chuyển khoản ngân hàng đang được cập nhật, vui lòng chọn phương thức khác.",
         );
@@ -297,7 +303,23 @@ export function createCheckoutService<TTransaction = DbTransaction>(
         await deps.inventoryRepository.reserveInventory(transaction, input.items);
         await deps.orderRepository.insertInitialStatus(transaction, order.id);
 
-        return mapOrderToDto(order);
+        const dto = mapOrderToDto(order);
+        if (input.paymentMethod === "bank_transfer" && bankConfig.enabled) {
+          dto.bankTransfer = {
+            bankName: bankConfig.bankName,
+            accountNumber: bankConfig.accountNumber,
+            accountHolder: bankConfig.accountHolder,
+            amountVnd: order.totalVnd,
+            transferReference: buildTransferReference(order.orderNumber),
+            vietQrPayload: buildVietQrPayload({
+              bankBin: bankConfig.bankBin,
+              accountNumber: bankConfig.accountNumber,
+              amountVnd: order.totalVnd,
+              orderNumber: order.orderNumber,
+            }),
+          };
+        }
+        return dto;
       });
     },
   };

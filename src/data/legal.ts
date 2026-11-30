@@ -230,7 +230,7 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
       {
         title: "PHƯƠNG THỨC ĐANG HOẠT ĐỘNG",
         items: [
-          "Thanh toán khi nhận hàng (COD): Quý khách thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng sau khi nhận và kiểm tra bao bì sản phẩm.",
+          "Thanh toán khi nhận hàng (COD): Quý khách thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng khi nhận hàng.",
         ],
       },
       {

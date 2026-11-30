@@ -60,6 +60,47 @@ export class ShippingQuoteRequiredError extends CommerceError {
   }
 }
 
+export class UnauthorizedPaymentConfirmationError extends CommerceError {
+  constructor() {
+    super(
+      "UNAUTHORIZED_PAYMENT_CONFIRMATION",
+      "Chỉ quản trị viên được phân quyền mới có thể xác nhận thanh toán.",
+      403,
+    );
+  }
+}
+
+export class DuplicatePaymentConfirmationError extends CommerceError {
+  constructor() {
+    super(
+      "DUPLICATE_PAYMENT_CONFIRMATION",
+      "Đơn hàng này đã được xác nhận thanh toán trước đó.",
+      409,
+    );
+  }
+}
+
+export class PaymentAmountMismatchError extends CommerceError {
+  constructor(
+    public readonly discrepancy: "UNDERPAID" | "OVERPAID",
+    expectedAmountVnd: number,
+    actualReceivedVnd: number,
+  ) {
+    super(
+      "PAYMENT_AMOUNT_MISMATCH",
+      `Số tiền thực nhận (${actualReceivedVnd}) không khớp tổng tiền đơn hàng (${expectedAmountVnd}).`,
+      422,
+      { discrepancy, expectedAmountVnd, actualReceivedVnd },
+    );
+  }
+}
+
+export class OrderNotConfirmableError extends CommerceError {
+  constructor(message = "Đơn hàng không ở trạng thái hợp lệ để xác nhận thanh toán.") {
+    super("ORDER_NOT_CONFIRMABLE", message, 409);
+  }
+}
+
 export class SeedConfigurationError extends Error {
   constructor(message: string) {
     super(message);

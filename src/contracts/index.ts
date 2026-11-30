@@ -10,3 +10,4 @@ export type {
   ProductVariantDTO,
 } from "./product";
 export * from "./customer-order";
+export * from "./payment-confirmation";

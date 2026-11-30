@@ -17,6 +17,7 @@ type CheckoutFormProps = {
   isSubmitting: boolean;
   submitBlocked: boolean;
   submitBlockedReason?: string;
+  bankTransferEnabled?: boolean;
   termsAccepted: boolean;
   termsError?: string;
   onChange: (field: CheckoutFieldName, value: string) => void;
@@ -26,20 +27,24 @@ type CheckoutFormProps = {
 const inputClassName =
   "mt-2 min-h-12 w-full border border-border bg-background px-4 py-3 text-base text-foreground outline-none transition-colors placeholder:text-foreground-muted/60 focus:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none";
 
-const paymentMethods = [
-  {
-    value: "cod",
-    name: "Thanh toán khi nhận hàng",
-    description: "Thanh toán khi đơn hàng được giao đến bạn.",
-    disabled: false,
-  },
-  {
-    value: "bank_transfer",
-    name: "Chuyển khoản ngân hàng",
-    description: "Chuyển khoản ngân hàng / QR sẽ được cập nhật.",
-    disabled: true,
-  },
-] as const;
+function getPaymentMethods(bankTransferEnabled: boolean) {
+  return [
+    {
+      value: "cod",
+      name: "Thanh toán khi nhận hàng (COD)",
+      description: "Thanh toán khi đơn hàng được giao đến bạn.",
+      disabled: false,
+    },
+    {
+      value: "bank_transfer",
+      name: "Chuyển khoản ngân hàng",
+      description: bankTransferEnabled
+        ? "Chuyển khoản vào tài khoản công ty DELIVN theo mã đơn hàng và thông tin VietQR sau khi xác nhận đặt hàng."
+        : "Chuyển khoản ngân hàng / QR sẽ được cập nhật.",
+      disabled: !bankTransferEnabled,
+    },
+  ] as const;
+}
 
 function FieldError({ field, message }: { field: CheckoutFieldName; message?: string }) {
   if (!message) return null;
@@ -56,11 +61,13 @@ export function CheckoutForm({
   isSubmitting,
   submitBlocked,
   submitBlockedReason,
+  bankTransferEnabled = false,
   termsAccepted,
   termsError,
   onChange,
   onTermsChange,
 }: CheckoutFormProps) {
+  const paymentMethods = getPaymentMethods(bankTransferEnabled);
   return (
     <fieldset disabled={isSubmitting} className="min-w-0 disabled:opacity-90">
       <legend className="text-xs font-bold tracking-[0.22em] text-foreground uppercase">

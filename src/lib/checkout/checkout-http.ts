@@ -2,6 +2,17 @@ import { z } from "zod";
 
 import type { ApiErrorResponse, CheckoutInput, OrderDTO } from "@/contracts";
 
+const bankTransferInstructionSchema = z
+  .object({
+    bankName: z.string().trim().min(1),
+    accountNumber: z.string().trim().min(1),
+    accountHolder: z.string().trim().min(1),
+    amountVnd: z.number().int().nonnegative().safe(),
+    transferReference: z.string().trim().min(1),
+    vietQrPayload: z.string().trim().min(1),
+  })
+  .strict();
+
 const orderDtoSchema = z
   .object({
     id: z.uuid(),
@@ -18,6 +29,7 @@ const orderDtoSchema = z
     ]),
     paymentStatus: z.enum(["unpaid", "pending", "paid", "failed", "refunded"]),
     createdAt: z.iso.datetime(),
+    bankTransfer: bankTransferInstructionSchema.optional(),
   })
   .strict();
 
