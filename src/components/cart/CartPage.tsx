@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Cart snapshots can contain runtime ProductDTO media URLs outside Next's static image allowlist. */
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { MAX_QUANTITY_PER_VARIANT } from "@/contracts";
 import {
@@ -20,11 +21,32 @@ export function CartPage() {
   const {
     items,
     isHydrated,
+    pricingStatus,
+    hasUnconfirmedPriceChanges,
+    hasUnavailableItems,
     increment,
     decrement,
     removeItem,
     clearCart,
+    reconcilePrices,
+    acknowledgePriceChanges,
   } = useCart();
+
+  useEffect(() => {
+    if (!isHydrated || items.length === 0) return;
+    void reconcilePrices();
+  }, [isHydrated, items.length, reconcilePrices]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && items.length > 0) {
+        void reconcilePrices();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [isHydrated, items.length, reconcilePrices]);
 
   if (!isHydrated) {
     return (
@@ -84,6 +106,9 @@ export function CartPage() {
 
   const subtotalVnd = selectCartSubtotalVnd(items);
   const itemCount = selectCartItemCount(items);
+  const changedItems = items.filter((item) => item.previousUnitPriceVnd !== undefined);
+  const checkoutBlockedByPricing =
+    pricingStatus === "error" || hasUnconfirmedPriceChanges || hasUnavailableItems;
 
   return (
     <article className="overflow-x-clip bg-background py-12 sm:py-16 lg:py-20">
@@ -99,6 +124,64 @@ export function CartPage() {
             {itemCount} sản phẩm đang chờ bạn hoàn tất đơn hàng.
           </p>
         </header>
+
+        {pricingStatus === "error" ? (
+          <aside
+            role="alert"
+            className="mt-6 flex flex-wrap items-center justify-between gap-4 border-l-4 border-accent bg-surface px-5 py-4"
+          >
+            <p className="text-sm font-medium text-foreground">
+              Hiện chưa thể xác minh giá sản phẩm. Vui lòng thử lại trước khi đặt hàng.
+            </p>
+            <button
+              type="button"
+              onClick={() => void reconcilePrices()}
+              className="inline-flex min-h-10 items-center border border-foreground px-4 py-2 text-xs font-bold tracking-[0.14em] text-foreground uppercase hover:bg-foreground hover:text-background"
+            >
+              THỬ LẠI
+            </button>
+          </aside>
+        ) : null}
+
+        {hasUnconfirmedPriceChanges ? (
+          <aside
+            role="status"
+            aria-live="polite"
+            className="mt-6 border-l-4 border-accent bg-cream px-5 py-5"
+          >
+            <p className="text-sm font-bold text-foreground">
+              Giá một số sản phẩm trong giỏ hàng đã được cập nhật. Vui lòng kiểm tra lại tổng tiền trước khi đặt hàng.
+            </p>
+            <ul className="mt-3 space-y-1.5 text-xs text-foreground-muted">
+              {changedItems.map((item) => (
+                <li key={item.variantId}>
+                  <span className="font-semibold text-foreground">{item.productName}</span> ({item.variantLabel}):{" "}
+                  <span className="line-through">{formatVnd(item.previousUnitPriceVnd!)}</span> →{" "}
+                  <span className="font-semibold text-accent">{formatVnd(item.unitPriceVndSnapshot)}</span> ×{" "}
+                  {item.quantity} = <span className="font-semibold text-foreground">{formatVnd(selectCartLineTotalVnd(item))}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={acknowledgePriceChanges}
+              className="mt-4 inline-flex min-h-10 items-center border border-foreground bg-foreground px-5 py-2 text-xs font-bold tracking-[0.16em] text-background uppercase hover:border-accent hover:bg-accent"
+            >
+              XÁC NHẬN GIÁ MỚI
+            </button>
+          </aside>
+        ) : null}
+
+        {hasUnavailableItems ? (
+          <aside
+            role="alert"
+            className="mt-6 border-l-4 border-accent bg-surface px-5 py-4"
+          >
+            <p className="text-sm font-medium text-foreground">
+              Một số sản phẩm trong giỏ hàng hiện không còn khả dụng. Vui lòng xóa hoặc điều chỉnh trước khi tiếp tục thanh toán.
+            </p>
+          </aside>
+        ) : null}
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           <section aria-label="Sản phẩm trong giỏ hàng" className="lg:col-span-8">
@@ -233,12 +316,24 @@ export function CartPage() {
               <p className="mt-5 text-sm leading-relaxed text-foreground-muted">
                 Giá và tình trạng sản phẩm sẽ được xác nhận lại khi thanh toán. Yêu cầu đăng nhập tài khoản DELIVN trước khi thanh toán; mỗi quy cách tối đa {MAX_QUANTITY_PER_VARIANT} đơn vị/đơn.
               </p>
-              <Link
-                href="/thanh-toan"
-                className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-3 border border-foreground bg-foreground px-5 py-3.5 text-center text-[11px] font-bold tracking-[0.17em] text-background uppercase transition-colors duration-300 hover:border-accent hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none"
-              >
-                TIẾP TỤC THANH TOÁN <span aria-hidden="true">→</span>
-              </Link>
+              {checkoutBlockedByPricing ? (
+                <button
+                  type="button"
+                  disabled
+                  className="mt-7 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-3 border border-border bg-surface px-5 py-3.5 text-center text-[11px] font-bold tracking-[0.17em] text-foreground-muted uppercase"
+                >
+                  {hasUnconfirmedPriceChanges
+                    ? "VUI LÒNG XÁC NHẬN GIÁ MỚI"
+                    : "TIẾP TỤC THANH TOÁN"}
+                </button>
+              ) : (
+                <Link
+                  href="/thanh-toan"
+                  className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-3 border border-foreground bg-foreground px-5 py-3.5 text-center text-[11px] font-bold tracking-[0.17em] text-background uppercase transition-colors duration-300 hover:border-accent hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none"
+                >
+                  TIẾP TỤC THANH TOÁN <span aria-hidden="true">→</span>
+                </Link>
+              )}
               <Link
                 href="/san-pham"
                 className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-3 border border-foreground px-5 py-3.5 text-center text-[11px] font-bold tracking-[0.17em] text-foreground uppercase transition-colors duration-300 hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none"

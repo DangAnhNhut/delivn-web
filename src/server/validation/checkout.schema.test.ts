@@ -14,7 +14,14 @@ const validInput = {
     note: "  Giao buổi sáng  ",
   },
   paymentMethod: "cod",
-  items: [{ variantId: "00000000-0000-4000-8000-000000000001", quantity: 1 }],
+  expectedSubtotalVnd: 173_000,
+  items: [
+    {
+      variantId: "00000000-0000-4000-8000-000000000001",
+      quantity: 1,
+      expectedUnitPriceVnd: 173_000,
+    },
+  ],
 };
 
 describe("checkoutSchema", () => {
@@ -51,13 +58,19 @@ describe("checkoutSchema", () => {
 
   it.each([
     [{ ...validInput, items: [] }, "empty items"],
-    [{ ...validInput, items: [{ variantId: "bad", quantity: 1 }] }, "invalid UUID"],
-    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 0 }] }, "zero"],
-    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 1.5 }] }, "fractional"],
-    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 21 }] }, "oversized"],
+    [{ ...validInput, items: [{ variantId: "bad", quantity: 1, expectedUnitPriceVnd: 173_000 }] }, "invalid UUID"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 0, expectedUnitPriceVnd: 173_000 }] }, "zero"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 1.5, expectedUnitPriceVnd: 173_000 }] }, "fractional"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 21, expectedUnitPriceVnd: 173_000 }] }, "oversized"],
     [{ ...validInput, paymentMethod: "card" }, "unsupported payment"],
     [{ ...validInput, customer: { ...validInput.customer, phone: "abc" } }, "invalid phone"],
-  ])("rejects %s (%s)", (input) => {
+    [{ ...validInput, expectedSubtotalVnd: undefined }, "missing expectedSubtotalVnd"],
+    [{ ...validInput, expectedSubtotalVnd: -1 }, "negative expectedSubtotalVnd"],
+    [{ ...validInput, expectedSubtotalVnd: 1.5 }, "fractional expectedSubtotalVnd"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 1 }] }, "missing expectedUnitPriceVnd"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 1, expectedUnitPriceVnd: -10 }] }, "negative expectedUnitPriceVnd"],
+    [{ ...validInput, items: [{ variantId: validInput.items[0].variantId, quantity: 1, expectedUnitPriceVnd: 100.5 }] }, "fractional expectedUnitPriceVnd"],
+  ] as Array<[unknown, string]>)("rejects %s (%s)", (input) => {
     expect(checkoutSchema.safeParse(input).success).toBe(false);
   });
 
@@ -65,6 +78,7 @@ describe("checkoutSchema", () => {
     const items = Array.from({ length: 51 }, (_, index) => ({
       variantId: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
       quantity: 1,
+      expectedUnitPriceVnd: 173_000,
     }));
     expect(checkoutSchema.safeParse({ ...validInput, items }).success).toBe(false);
   });
@@ -75,13 +89,13 @@ describe("checkoutSchema", () => {
     expect(
       checkoutSchema.safeParse({
         ...validInput,
-        items: [{ variantId, quantity: MAX_QUANTITY_PER_VARIANT }],
+        items: [{ variantId, quantity: MAX_QUANTITY_PER_VARIANT, expectedUnitPriceVnd: 173_000 }],
       }).success,
     ).toBe(true);
     expect(
       checkoutSchema.safeParse({
         ...validInput,
-        items: [{ variantId, quantity: MAX_QUANTITY_PER_VARIANT + 1 }],
+        items: [{ variantId, quantity: MAX_QUANTITY_PER_VARIANT + 1, expectedUnitPriceVnd: 173_000 }],
       }).success,
     ).toBe(false);
   });

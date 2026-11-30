@@ -36,6 +36,8 @@ export const cartItemSchema = z
     image: cartImageSnapshotSchema.nullable(),
     unitPriceVndSnapshot: z.number().int().min(0).max(MAX_SNAPSHOT_PRICE_VND),
     quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_VARIANT),
+    previousUnitPriceVnd: z.number().int().min(0).max(MAX_SNAPSHOT_PRICE_VND).optional(),
+    unavailableReason: z.enum(["VARIANT_UNAVAILABLE"]).optional(),
   })
   .strict();
 

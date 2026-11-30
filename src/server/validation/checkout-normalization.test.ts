@@ -9,6 +9,7 @@ import { normalizeCheckoutInput } from "./checkout-normalization";
 const base: Omit<CheckoutInput, "items"> = {
   customer: { name: "A Customer", phone: "0912345678", address: "An address" },
   paymentMethod: "cod",
+  expectedSubtotalVnd: 500_000,
 };
 
 describe("normalizeCheckoutInput", () => {
@@ -17,11 +18,13 @@ describe("normalizeCheckoutInput", () => {
     const result = normalizeCheckoutInput({
       ...base,
       items: [
-        { variantId, quantity: 12 },
-        { variantId, quantity: 8 },
+        { variantId, quantity: 12, expectedUnitPriceVnd: 25_000 },
+        { variantId, quantity: 8, expectedUnitPriceVnd: 25_000 },
       ],
     });
-    expect(result.items).toEqual([{ variantId, quantity: 20 }]);
+    expect(result.items).toEqual([
+      { variantId, quantity: 20, expectedUnitPriceVnd: 25_000 },
+    ]);
   });
 
   it("rejects a grouped quantity above 20", () => {
@@ -30,8 +33,8 @@ describe("normalizeCheckoutInput", () => {
       normalizeCheckoutInput({
         ...base,
         items: [
-          { variantId, quantity: 12 },
-          { variantId, quantity: 9 },
+          { variantId, quantity: 12, expectedUnitPriceVnd: 25_000 },
+          { variantId, quantity: 9, expectedUnitPriceVnd: 25_000 },
         ],
       }),
     ).toThrow(CheckoutValidationError);
@@ -41,9 +44,9 @@ describe("normalizeCheckoutInput", () => {
     const result = normalizeCheckoutInput({
       ...base,
       items: [
-        { variantId: "00000000-0000-4000-8000-000000000003", quantity: 1 },
-        { variantId: "00000000-0000-4000-8000-000000000001", quantity: 2 },
-        { variantId: "00000000-0000-4000-8000-000000000002", quantity: 3 },
+        { variantId: "00000000-0000-4000-8000-000000000003", quantity: 1, expectedUnitPriceVnd: 100_000 },
+        { variantId: "00000000-0000-4000-8000-000000000001", quantity: 2, expectedUnitPriceVnd: 100_000 },
+        { variantId: "00000000-0000-4000-8000-000000000002", quantity: 3, expectedUnitPriceVnd: 100_000 },
       ],
     });
     expect(result.items.map((item) => item.variantId)).toEqual([

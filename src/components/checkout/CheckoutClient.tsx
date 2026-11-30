@@ -86,14 +86,26 @@ type CheckoutClientProps = {
 };
 
 export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
-  const { items, isHydrated, reconcileSubmittedItems } = useCart();
+  const {
+    items,
+    isHydrated,
+    pricingStatus,
+    hasUnconfirmedPriceChanges,
+    hasUnavailableItems,
+    reconcilePrices,
+    acknowledgePriceChanges,
+    reconcileSubmittedItems,
+  } = useCart();
   const [values, setValues] = useState<CheckoutFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<CheckoutFieldName, string>>
   >({});
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState<string | undefined>();
-  const [fetchedQuote, setFetchedQuote] = useState<ShippingQuote | null>(null);
+  const [fetchedQuoteState, setFetchedQuoteState] = useState<{
+    quoteKey: string;
+    quote: ShippingQuote;
+  } | null>(null);
   const [submission, setSubmission] = useState<SubmissionState>({ status: "idle" });
   const isUncertain = submission.status === "uncertain";
   const submittingRef = useRef(false);
@@ -111,18 +123,38 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
     items.length > 0,
   );
 
+  const currentSubtotalVnd = Number(selectCartSubtotalVnd(items));
+  const cartQuoteFingerprint = items
+    .map((item) => `${item.variantId}:${item.quantity}:${item.unitPriceVndSnapshot}`)
+    .sort()
+    .join(",");
+  const currentQuoteKey = isAddressComplete
+    ? `${values.provinceCode}|${values.communeCode}|${addressDetail}|${currentSubtotalVnd}|${cartQuoteFingerprint}`
+    : "";
+
   const shippingQuote: ShippingQuote | null =
     initialShippingQuote !== undefined
       ? initialShippingQuote
-      : isAddressComplete
-        ? fetchedQuote
+      : isAddressComplete && fetchedQuoteState?.quoteKey === currentQuoteKey
+        ? fetchedQuoteState.quote
         : null;
 
   const isShippingValid =
     shippingQuote !== null &&
     typeof shippingQuote.amountVnd === "number" &&
     shippingQuote.amountVnd > 0;
-  const isSubmitBlocked = isUncertain || !isShippingValid;
+  const pricingBlocked =
+    hasUnconfirmedPriceChanges ||
+    hasUnavailableItems ||
+    (initialShippingQuote === undefined && pricingStatus === "error");
+  const isSubmitBlocked = isUncertain || !isShippingValid || pricingBlocked;
+
+  useEffect(() => {
+    if (!isHydrated || items.length === 0 || initialShippingQuote !== undefined) {
+      return;
+    }
+    void reconcilePrices();
+  }, [isHydrated, items.length, initialShippingQuote, reconcilePrices]);
 
   useEffect(() => {
     if (
@@ -144,20 +176,20 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
         provinceCode: province.code,
         communeCode: commune.code,
         addressDetail,
-        subtotalVnd: Number(selectCartSubtotalVnd(items)),
+        subtotalVnd: currentSubtotalVnd,
       }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active) return;
         if (data && data.status === "QUOTED" && data.quote && data.quote.amountVnd > 0) {
-          setFetchedQuote(data.quote);
+          setFetchedQuoteState({ quoteKey: currentQuoteKey, quote: data.quote });
         } else {
-          setFetchedQuote(null);
+          setFetchedQuoteState(null);
         }
       })
       .catch(() => {
-        if (active) setFetchedQuote(null);
+        if (active) setFetchedQuoteState(null);
       });
     return () => {
       active = false;
@@ -167,7 +199,8 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
     province,
     commune,
     addressDetail,
-    items,
+    currentSubtotalVnd,
+    currentQuoteKey,
     initialShippingQuote,
   ]);
 
@@ -212,6 +245,20 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
       return;
     }
 
+    if (hasUnconfirmedPriceChanges || hasUnavailableItems || (initialShippingQuote === undefined && pricingStatus === "error")) {
+      setSubmission({
+        status: "error",
+        message: hasUnconfirmedPriceChanges
+          ? "Giá một số sản phẩm trong giỏ hàng đã thay đổi. Vui lòng xác nhận giá mới trước khi đặt hàng."
+          : hasUnavailableItems
+            ? "Một số sản phẩm trong giỏ hàng hiện không còn khả dụng. Vui lòng điều chỉnh giỏ hàng."
+            : "Hiện chưa thể xác minh giá sản phẩm. Vui lòng thử lại trước khi đặt hàng.",
+        cartActionRecommended: true,
+      });
+      submittingRef.current = false;
+      return;
+    }
+
     const inputResult = createCheckoutInput(values, items);
     if (!inputResult.ok) {
       setFieldErrors(inputResult.fieldErrors);
@@ -247,6 +294,9 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
     }
 
     const presentation = presentCheckoutError(result);
+    if (result.kind === "api" && result.code === "PRICE_CHANGED") {
+      void reconcilePrices();
+    }
     if (result.kind === "uncertain") {
       setSubmission({
         status: "uncertain",
@@ -413,6 +463,43 @@ export function CheckoutClient({ initialShippingQuote }: CheckoutClientProps) {
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           <section className="lg:col-span-7">
+            {hasUnconfirmedPriceChanges ? (
+              <aside
+                role="status"
+                aria-live="polite"
+                className="mb-8 border-l-4 border-accent bg-cream px-5 py-5"
+              >
+                <p className="text-sm font-bold text-foreground">
+                  Giá một số sản phẩm trong giỏ hàng đã được cập nhật. Vui lòng kiểm tra lại tổng tiền và xác nhận trước khi đặt hàng.
+                </p>
+                <button
+                  type="button"
+                  onClick={acknowledgePriceChanges}
+                  className="mt-3 inline-flex min-h-10 items-center border border-foreground bg-foreground px-4 py-2 text-xs font-bold tracking-[0.16em] text-background uppercase hover:border-accent hover:bg-accent"
+                >
+                  XÁC NHẬN GIÁ MỚI
+                </button>
+              </aside>
+            ) : null}
+
+            {initialShippingQuote === undefined && pricingStatus === "error" ? (
+              <aside
+                role="alert"
+                className="mb-8 flex flex-wrap items-center justify-between gap-4 border-l-4 border-accent bg-surface px-5 py-4"
+              >
+                <p className="text-sm font-medium text-foreground">
+                  Hiện chưa thể xác minh giá sản phẩm. Vui lòng thử lại trước khi đặt hàng.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void reconcilePrices()}
+                  className="inline-flex min-h-10 items-center border border-foreground px-4 py-2 text-xs font-bold tracking-[0.14em] text-foreground uppercase hover:bg-foreground hover:text-background"
+                >
+                  THỬ LẠI
+                </button>
+              </aside>
+            ) : null}
+
             {errorMessage ? (
               <div
                 ref={errorRef}

@@ -9,7 +9,10 @@ import {
   getProvinceByCode,
   isCommuneInProvince,
 } from "@/data/vietnam-administrative-units";
-import { selectCheckoutItems } from "@/lib/cart/cart-selectors";
+import {
+  selectCartSubtotalVnd,
+  selectCheckoutItems,
+} from "@/lib/cart/cart-selectors";
 import type { CartItem } from "@/lib/cart/cart-types";
 
 export type CheckoutFormValues = {
@@ -117,6 +120,7 @@ export function createCheckoutInput(
       note: values.note,
     },
     paymentMethod: values.paymentMethod,
+    expectedSubtotalVnd: Number(selectCartSubtotalVnd(items)),
     items: selectCheckoutItems(items),
   });
 

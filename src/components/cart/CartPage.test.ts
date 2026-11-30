@@ -165,9 +165,37 @@ describe("CartPage", () => {
     expect(container.textContent).toContain("GIỎ HÀNG CỦA BẠN ĐANG TRỐNG");
   });
 
-  it("labels totals as snapshots and exposes real checkout navigation without posting", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+  it("reconciles live prices via GET /api/products and exposes checkout navigation without posting", async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json([
+        {
+          id: first.productId,
+          slug: first.productSlug,
+          name: first.productName,
+          shortName: "Espresso",
+          description: "Espresso",
+          category: "espresso",
+          featured: false,
+          media: [],
+          variants: [
+            {
+              id: first.variantId,
+              sku: "SKU-1",
+              label: first.variantLabel,
+              weightGrams: 250,
+              priceVnd: first.unitPriceVndSnapshot,
+              compareAtPriceVnd: null,
+              inStock: true,
+            },
+          ],
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
     await renderCart([first]);
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     expect(container.textContent).toContain("TẠM TÍNH");
     expect(container.textContent).toContain(
@@ -180,6 +208,6 @@ describe("CartPage", () => {
     expect(container.querySelector('a[href="/san-pham"]')?.textContent).toContain(
       "TIẾP TỤC CHỌN CÀ PHÊ",
     );
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledWith("/api/products", { cache: "no-store" });
   });
 });

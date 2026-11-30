@@ -44,6 +44,14 @@ export class InsufficientInventoryError extends CommerceError {
   }
 }
 
+export class PriceChangedError extends CommerceError {
+  constructor(
+    message = "Giá một số sản phẩm trong giỏ hàng đã thay đổi. Vui lòng kiểm tra và xác nhận lại giá mới trước khi đặt hàng.",
+  ) {
+    super("PRICE_CHANGED", message, 409);
+  }
+}
+
 export class ShippingQuoteRequiredError extends CommerceError {
   constructor(
     message = "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.",

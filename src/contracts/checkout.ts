@@ -7,8 +7,10 @@ export type CheckoutInput = {
     note?: string;
   };
   paymentMethod: "cod" | "bank_transfer";
+  expectedSubtotalVnd: number;
   items: Array<{
     variantId: string;
     quantity: number;
+    expectedUnitPriceVnd: number;
   }>;
 };

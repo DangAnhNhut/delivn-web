@@ -1,6 +1,10 @@
 import { MAX_QUANTITY_PER_VARIANT } from "@/contracts";
-import type { CheckoutInput } from "@/contracts";
+import type { CheckoutInput, ProductDTO } from "@/contracts";
 
+import {
+  acknowledgeCartPriceChanges,
+  reconcileCartWithProducts,
+} from "./cart-reconciliation";
 import type { CartItem, CartItemSnapshot } from "./cart-types";
 
 export type CartAction =
@@ -9,6 +13,8 @@ export type CartAction =
   | { type: "increment"; variantId: string }
   | { type: "decrement"; variantId: string }
   | { type: "remove"; variantId: string }
+  | { type: "reconcileCatalog"; products: readonly ProductDTO[] }
+  | { type: "acknowledgePriceChanges" }
   | {
       type: "reconcileSubmitted";
       items: ReadonlyArray<CheckoutInput["items"][number]>;
@@ -75,6 +81,10 @@ export function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
         return quantity > 0 ? [{ ...item, quantity }] : [];
       });
     }
+    case "reconcileCatalog":
+      return reconcileCartWithProducts(state, action.products);
+    case "acknowledgePriceChanges":
+      return acknowledgeCartPriceChanges(state);
     case "clear":
       return state.length === 0 ? state : [];
   }

@@ -8,10 +8,15 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 
-import type { CheckoutInput } from "@/contracts";
+import type { CheckoutInput, ProductDTO } from "@/contracts";
+import {
+  hasUnconfirmedPriceChanges as selectHasUnconfirmedPriceChanges,
+  hasUnavailableCartItems as selectHasUnavailableCartItems,
+} from "@/lib/cart/cart-reconciliation";
 import { cartReducer } from "@/lib/cart/cart-reducer";
 import { selectCartItemCount } from "@/lib/cart/cart-selectors";
 import {
@@ -24,15 +29,22 @@ import {
 import type { CartItem, CartItemSnapshot } from "@/lib/cart/cart-types";
 import { CART_STORAGE_KEY } from "@/lib/cart/cart-types";
 
+export type CartPricingStatus = "idle" | "loading" | "verified" | "error";
+
 type CartContextValue = {
   items: readonly CartItem[];
   itemCount: number;
   isHydrated: boolean;
+  pricingStatus: CartPricingStatus;
+  hasUnconfirmedPriceChanges: boolean;
+  hasUnavailableItems: boolean;
   addItem: (item: CartItemSnapshot) => boolean;
   increment: (variantId: string) => void;
   decrement: (variantId: string) => void;
   removeItem: (variantId: string) => void;
   clearCart: () => void;
+  reconcilePrices: () => Promise<void>;
+  acknowledgePriceChanges: () => void;
   reconcileSubmittedItems: (
     items: ReadonlyArray<CheckoutInput["items"][number]>,
   ) => void;
@@ -51,6 +63,7 @@ function getBrowserStorage(): Storage | null {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, dispatch] = useReducer(cartReducer, []);
   const [isHydrated, markHydrated] = useReducer(() => true, false);
+  const [pricingStatus, setPricingStatus] = useState<CartPricingStatus>("idle");
   const isHydratedRef = useRef(false);
   const lastSerializedRef = useRef<string | null>(null);
 
@@ -138,25 +151,76 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const reconcilePrices = useCallback(async () => {
+    if (!isHydratedRef.current) return;
+    if (typeof globalThis.fetch !== "function") {
+      setPricingStatus("error");
+      return;
+    }
+    setPricingStatus("loading");
+    try {
+      const response = await globalThis.fetch("/api/products", {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        setPricingStatus("error");
+        return;
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) {
+        setPricingStatus("error");
+        return;
+      }
+      dispatch({ type: "reconcileCatalog", products: data as ProductDTO[] });
+      setPricingStatus("verified");
+    } catch {
+      setPricingStatus("error");
+    }
+  }, []);
+
+  const acknowledgePriceChanges = useCallback(() => {
+    if (!isHydratedRef.current) return;
+    dispatch({ type: "acknowledgePriceChanges" });
+  }, []);
+
+  const hasUnconfirmedPriceChanges = useMemo(
+    () => selectHasUnconfirmedPriceChanges(items),
+    [items],
+  );
+  const hasUnavailableItems = useMemo(
+    () => selectHasUnavailableCartItems(items),
+    [items],
+  );
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
       itemCount: selectCartItemCount(items),
       isHydrated,
+      pricingStatus,
+      hasUnconfirmedPriceChanges,
+      hasUnavailableItems,
       addItem,
       increment,
       decrement,
       removeItem,
       clearCart,
+      reconcilePrices,
+      acknowledgePriceChanges,
       reconcileSubmittedItems,
     }),
     [
+      acknowledgePriceChanges,
       addItem,
       clearCart,
       decrement,
+      hasUnconfirmedPriceChanges,
+      hasUnavailableItems,
       increment,
       isHydrated,
       items,
+      pricingStatus,
+      reconcilePrices,
       reconcileSubmittedItems,
       removeItem,
     ],

@@ -10,13 +10,20 @@ vi.mock("@/server/services/checkout.service", () => ({
   createCheckoutService: () => ({ createOrder: mocks.createOrder }),
 }));
 
-import { ShippingQuoteRequiredError } from "@/server/errors/commerce-error";
+import { PriceChangedError, ShippingQuoteRequiredError } from "@/server/errors/commerce-error";
 import { POST } from "./route";
 
 const payload = {
   customer: { name: "Nguyen Van A", phone: "0912345678", address: "1 Duong Ca Phe" },
   paymentMethod: "cod",
-  items: [{ variantId: "00000000-0000-4000-8000-000000000001", quantity: 1 }],
+  expectedSubtotalVnd: 173_000,
+  items: [
+    {
+      variantId: "00000000-0000-4000-8000-000000000001",
+      quantity: 1,
+      expectedUnitPriceVnd: 173_000,
+    },
+  ],
   userId: "00000000-0000-4000-8000-000000000999",
 };
 
@@ -52,5 +59,31 @@ describe("POST /api/checkout ownership", () => {
     }));
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ error: { code: "SHIPPING_QUOTE_REQUIRED" } });
+  });
+
+  it("returns HTTP 409 PRICE_CHANGED when server detects price mismatch", async () => {
+    const userId = "00000000-0000-4000-8000-000000000077";
+    mocks.getSession.mockResolvedValue({ user: { id: userId } });
+    mocks.createOrder.mockRejectedValue(new PriceChangedError());
+    const response = await POST(new Request("http://local/api/checkout", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "PRICE_CHANGED" } });
+  });
+
+  it("returns HTTP 400 when required expected pricing fields are missing", async () => {
+    const userId = "00000000-0000-4000-8000-000000000077";
+    mocks.getSession.mockResolvedValue({ user: { id: userId } });
+    const missingSubtotalPayload = {
+      customer: payload.customer,
+      paymentMethod: payload.paymentMethod,
+      items: payload.items,
+    };
+    const response = await POST(new Request("http://local/api/checkout", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(missingSubtotalPayload),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.createOrder).not.toHaveBeenCalled();
   });
 });

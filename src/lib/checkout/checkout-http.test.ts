@@ -13,10 +13,12 @@ const input: CheckoutInput = {
     note: "Giao buổi sáng",
   },
   paymentMethod: "cod",
+  expectedSubtotalVnd: 470_000,
   items: [
     {
       variantId: "00000000-0000-4000-8000-000000000001",
       quantity: 2,
+      expectedUnitPriceVnd: 235_000,
     },
   ],
 };

@@ -61,7 +61,7 @@ function CartHarness() {
         type: "button",
         onClick: () =>
           cart.reconcileSubmittedItems([
-            { variantId: snapshot.variantId, quantity: 2 },
+            { variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot },
           ]),
       },
       "reconcile",
@@ -85,7 +85,7 @@ function EarlyMutationProbe() {
     decrement(snapshot.variantId);
     removeItem(snapshot.variantId);
     clearCart();
-    reconcileSubmittedItems([{ variantId: snapshot.variantId, quantity: 2 }]);
+    reconcileSubmittedItems([{ variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot }]);
   }, [
     addItem,
     clearCart,

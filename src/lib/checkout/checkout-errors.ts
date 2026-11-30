@@ -32,6 +32,11 @@ const apiMessages: Record<string, Omit<CheckoutErrorPresentation, "canRetry">> =
     message: "Số lượng sản phẩm hiện không còn đủ. Vui lòng điều chỉnh giỏ hàng.",
     cartActionRecommended: true,
   },
+  PRICE_CHANGED: {
+    message:
+      "Giá một số sản phẩm trong giỏ hàng đã thay đổi. Vui lòng kiểm tra và xác nhận lại giá mới trước khi đặt hàng.",
+    cartActionRecommended: true,
+  },
   ORDER_VALUE_LIMIT_EXCEEDED: {
     message: "Giá trị đơn hàng vượt giới hạn hỗ trợ. Vui lòng điều chỉnh giỏ hàng.",
     cartActionRecommended: true,

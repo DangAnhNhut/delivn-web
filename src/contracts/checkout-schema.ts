@@ -4,6 +4,7 @@ import type { CheckoutInput } from "./checkout";
 import { MAX_QUANTITY_PER_VARIANT } from "./commerce-limits";
 
 export const MAX_CHECKOUT_ITEMS = 50;
+const MAX_CHECKOUT_PRICE_VND = 2_147_483_647;
 
 const optionalEmailSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -31,11 +32,13 @@ export const checkoutSchema = z.object({
     note: optionalNoteSchema,
   }),
   paymentMethod: z.enum(["cod", "bank_transfer"]),
+  expectedSubtotalVnd: z.number().int().min(0).max(MAX_CHECKOUT_PRICE_VND),
   items: z
     .array(
       z.object({
         variantId: z.uuid(),
         quantity: z.number().int().positive().max(MAX_QUANTITY_PER_VARIANT),
+        expectedUnitPriceVnd: z.number().int().min(0).max(MAX_CHECKOUT_PRICE_VND),
       }),
     )
     .min(1)

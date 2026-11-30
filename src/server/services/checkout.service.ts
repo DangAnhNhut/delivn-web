@@ -4,6 +4,7 @@ import {
   CheckoutValidationError,
   InsufficientInventoryError,
   ItemUnavailableError,
+  PriceChangedError,
   ShippingQuoteRequiredError,
 } from "@/server/errors/commerce-error";
 import {
@@ -128,6 +129,24 @@ export function createCheckoutService<TTransaction = DbTransaction>(
           "Phương thức thanh toán chuyển khoản ngân hàng đang được cập nhật, vui lòng chọn phương thức khác.",
         );
       }
+      if (
+        typeof input.expectedSubtotalVnd !== "number" ||
+        !Number.isInteger(input.expectedSubtotalVnd) ||
+        input.expectedSubtotalVnd < 0
+      ) {
+        throw new CheckoutValidationError("Missing or invalid expected subtotal.");
+      }
+      for (const item of input.items) {
+        if (
+          typeof item.expectedUnitPriceVnd !== "number" ||
+          !Number.isInteger(item.expectedUnitPriceVnd) ||
+          item.expectedUnitPriceVnd < 0
+        ) {
+          throw new CheckoutValidationError("Missing or invalid expected unit price.", {
+            variantId: item.variantId,
+          });
+        }
+      }
       const variantIds = input.items.map((item) => item.variantId);
       assertSortedUniqueIds(variantIds);
 
@@ -205,6 +224,9 @@ export function createCheckoutService<TTransaction = DbTransaction>(
           if (!product) {
             throw new ItemUnavailableError();
           }
+          if (item.expectedUnitPriceVnd !== variant.priceVnd) {
+            throw new PriceChangedError();
+          }
           const lineTotalVnd = checkedMultiplyVnd(variant.priceVnd, item.quantity);
           subtotalVnd = checkedAddVnd(subtotalVnd, lineTotalVnd);
           return {
@@ -218,6 +240,10 @@ export function createCheckoutService<TTransaction = DbTransaction>(
             lineTotalVnd,
           };
         });
+
+        if (input.expectedSubtotalVnd !== subtotalVnd) {
+          throw new PriceChangedError();
+        }
 
         const totalWeightGrams = pendingItems.reduce((acc, item) => {
           const variant = variantById.get(item.variantId);

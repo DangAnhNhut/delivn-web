@@ -16,5 +16,9 @@ export function selectCartSubtotalVnd(items: readonly CartItem[]): bigint {
 }
 
 export function selectCheckoutItems(items: readonly CartItem[]) {
-  return items.map(({ variantId, quantity }) => ({ variantId, quantity }));
+  return items.map(({ variantId, quantity, unitPriceVndSnapshot }) => ({
+    variantId,
+    quantity,
+    expectedUnitPriceVnd: unitPriceVndSnapshot,
+  }));
 }

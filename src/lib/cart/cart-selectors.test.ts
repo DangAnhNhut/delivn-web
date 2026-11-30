@@ -37,10 +37,18 @@ describe("cart selectors", () => {
     expect(selectCartSubtotalVnd([first, second])).toBe(BigInt("4295467294"));
   });
 
-  it("projects only variantId and quantity for future checkout", () => {
+  it("projects variantId, quantity, and expectedUnitPriceVnd for checkout confirmation", () => {
     expect(selectCheckoutItems([first, second])).toEqual([
-      { variantId: "00000000-0000-4000-8000-000000000002", quantity: 2 },
-      { variantId: "00000000-0000-4000-8000-000000000003", quantity: 4 },
+      {
+        variantId: "00000000-0000-4000-8000-000000000002",
+        quantity: 2,
+        expectedUnitPriceVnd: 2_147_483_647,
+      },
+      {
+        variantId: "00000000-0000-4000-8000-000000000003",
+        quantity: 4,
+        expectedUnitPriceVnd: 125_000,
+      },
     ]);
   });
 });

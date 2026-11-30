@@ -479,7 +479,8 @@ describe("CheckoutClient submission", () => {
         note: "Giao buổi sáng",
       },
       paymentMethod: "cod",
-      items: [{ variantId: first.variantId, quantity: 2 }],
+      expectedSubtotalVnd: 250_000,
+      items: [{ variantId: first.variantId, quantity: 2, expectedUnitPriceVnd: 125_000 }],
     });
     expect(JSON.stringify(body)).not.toContain("unitPriceVndSnapshot");
     expect(JSON.stringify(body)).not.toContain("productName");

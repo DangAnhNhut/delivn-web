@@ -109,13 +109,13 @@ describe("cartReducer", () => {
     expect(
       cartReducer([line({ quantity: 2 })], {
         type: "reconcileSubmitted",
-        items: [{ variantId: snapshot.variantId, quantity: 2 }],
+        items: [{ variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot }],
       }),
     ).toEqual([]);
     expect(
       cartReducer([line({ quantity: 1 })], {
         type: "reconcileSubmitted",
-        items: [{ variantId: snapshot.variantId, quantity: 2 }],
+        items: [{ variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot }],
       }),
     ).toEqual([]);
   });
@@ -132,7 +132,7 @@ describe("cartReducer", () => {
     expect(
       cartReducer([refreshed], {
         type: "reconcileSubmitted",
-        items: [{ variantId: snapshot.variantId, quantity: 2 }],
+        items: [{ variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: 135_000 }],
       }),
     ).toEqual([{ ...refreshed, quantity: 1 }]);
   });
@@ -146,7 +146,7 @@ describe("cartReducer", () => {
     expect(
       cartReducer([other], {
         type: "reconcileSubmitted",
-        items: [{ variantId: snapshot.variantId, quantity: 2 }],
+        items: [{ variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot }],
       }),
     ).toEqual([other]);
   });
@@ -156,8 +156,8 @@ describe("cartReducer", () => {
       cartReducer([line({ quantity: 4 })], {
         type: "reconcileSubmitted",
         items: [
-          { variantId: snapshot.variantId, quantity: 1 },
-          { variantId: snapshot.variantId, quantity: 2 },
+          { variantId: snapshot.variantId, quantity: 1, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot },
+          { variantId: snapshot.variantId, quantity: 2, expectedUnitPriceVnd: snapshot.unitPriceVndSnapshot },
         ],
       }),
     ).toEqual([line({ quantity: 1 })]);

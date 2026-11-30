@@ -52,9 +52,10 @@ const input: NormalizedCheckoutInput = {
     note: "Giao buổi sáng",
   },
   paymentMethod: "cod",
+  expectedSubtotalVnd: 470_000,
   items: [
-    { variantId: VARIANT_A, quantity: 2 },
-    { variantId: VARIANT_B, quantity: 1 },
+    { variantId: VARIANT_A, quantity: 2, expectedUnitPriceVnd: 125_000 },
+    { variantId: VARIANT_B, quantity: 1, expectedUnitPriceVnd: 220_000 },
   ],
 };
 
@@ -308,7 +309,11 @@ describe("checkout service", () => {
     state.relationships = [{ variantId: VARIANT_A, productId: PRODUCT_A }];
     state.inventory = [{ variantId: VARIANT_A, quantity: 1, reservedQuantity: 0 }];
     const harness = createHarness({ state });
-    const oneItem = { ...input, items: [{ variantId: VARIANT_A, quantity: 1 }] };
+    const oneItem = {
+      ...input,
+      expectedSubtotalVnd: 2_147_483_647 - 30_000,
+      items: [{ variantId: VARIANT_A, quantity: 1, expectedUnitPriceVnd: 2_147_483_647 - 30_000 }],
+    };
     await expect(harness.service.createOrder(oneItem, ownership)).resolves.toMatchObject({
       totalVnd: 2_147_483_647,
     });
@@ -318,7 +323,19 @@ describe("checkout service", () => {
     const state = initialState();
     state.variants.find((variant) => variant.id === VARIANT_A)!.priceVnd = 1_073_741_824;
     const harness = createHarness({ state });
-    await expect(harness.service.createOrder(input, ownership)).rejects.toBeInstanceOf(MoneyLimitError);
+    await expect(
+      harness.service.createOrder(
+        {
+          ...input,
+          expectedSubtotalVnd: 2_147_483_648 + 220_000,
+          items: [
+            { variantId: VARIANT_A, quantity: 2, expectedUnitPriceVnd: 1_073_741_824 },
+            { variantId: VARIANT_B, quantity: 1, expectedUnitPriceVnd: 220_000 },
+          ],
+        },
+        ownership,
+      ),
+    ).rejects.toBeInstanceOf(MoneyLimitError);
     expect(harness.getState().orders).toEqual([]);
   });
 
@@ -327,7 +344,19 @@ describe("checkout service", () => {
     state.variants.find((variant) => variant.id === VARIANT_A)!.priceVnd = 750_000_000;
     state.variants.find((variant) => variant.id === VARIANT_B)!.priceVnd = 1_000_000_000;
     const harness = createHarness({ state });
-    await expect(harness.service.createOrder(input, ownership)).rejects.toBeInstanceOf(MoneyLimitError);
+    await expect(
+      harness.service.createOrder(
+        {
+          ...input,
+          expectedSubtotalVnd: 2_500_000_000,
+          items: [
+            { variantId: VARIANT_A, quantity: 2, expectedUnitPriceVnd: 750_000_000 },
+            { variantId: VARIANT_B, quantity: 1, expectedUnitPriceVnd: 1_000_000_000 },
+          ],
+        },
+        ownership,
+      ),
+    ).rejects.toBeInstanceOf(MoneyLimitError);
     expect(harness.getState().orders).toEqual([]);
   });
 
@@ -335,7 +364,11 @@ describe("checkout service", () => {
     const state = initialState();
     state.variants.find((variant) => variant.id === VARIANT_A)!.priceVnd = 2_147_483_647;
     const harness = createHarness({ state, shippingFeeVnd: 1 });
-    const oneItem = { ...input, items: [{ variantId: VARIANT_A, quantity: 1 }] };
+    const oneItem = {
+      ...input,
+      expectedSubtotalVnd: 2_147_483_647,
+      items: [{ variantId: VARIANT_A, quantity: 1, expectedUnitPriceVnd: 2_147_483_647 }],
+    };
     await expect(harness.service.createOrder(oneItem, ownership)).rejects.toBeInstanceOf(MoneyLimitError);
     expect(harness.getState().orders).toEqual([]);
   });

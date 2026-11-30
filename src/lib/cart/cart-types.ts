@@ -7,6 +7,8 @@ export type CartImageSnapshot = {
   alt: string;
 };
 
+export type CartUnavailableReason = "VARIANT_UNAVAILABLE";
+
 export type CartItem = {
   productId: string;
   productSlug: string;
@@ -16,9 +18,14 @@ export type CartItem = {
   image: CartImageSnapshot | null;
   unitPriceVndSnapshot: number;
   quantity: number;
+  previousUnitPriceVnd?: number;
+  unavailableReason?: CartUnavailableReason;
 };
 
-export type CartItemSnapshot = Omit<CartItem, "quantity">;
+export type CartItemSnapshot = Omit<
+  CartItem,
+  "quantity" | "previousUnitPriceVnd" | "unavailableReason"
+>;
 
 export type CartStorageV1 = {
   version: typeof CART_STORAGE_VERSION;
