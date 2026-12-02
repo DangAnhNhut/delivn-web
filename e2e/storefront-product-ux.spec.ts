@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { DEMO_PRODUCTS } from "../src/server/demo/demo-data";
+import { COFFEE_LINE_DETAILS } from "../src/data/content/products";
+import { E2E_ESPRESSO_NAME, E2E_RANG_XAY_NAME } from "./support/commerce-flow";
 import { resetDemoData } from "./support/demo-db";
 import { monitorRuntime } from "./support/runtime-monitor";
 
@@ -38,10 +39,10 @@ test.describe("Storefront Product UX - Direct Purchase Flow", () => {
     // 3. Both product cards visible above reasonable scroll depth
     const espressoCard = page
       .getByRole("article")
-      .filter({ hasText: DEMO_PRODUCTS[0].name });
+      .filter({ hasText: E2E_ESPRESSO_NAME });
     const rangXayCard = page
       .getByRole("article")
-      .filter({ hasText: DEMO_PRODUCTS[1].name });
+      .filter({ hasText: E2E_RANG_XAY_NAME });
 
     await expect(espressoCard).toBeVisible();
     await expect(rangXayCard).toBeVisible();
@@ -51,19 +52,19 @@ test.describe("Storefront Product UX - Direct Purchase Flow", () => {
     expect(espressoBox?.y).toBeLessThan(700);
     expect(rangXayBox?.y).toBeLessThan(700);
 
-    // 4. Approved single reference images (no carousel)
+    // 4. Approved variant images (no carousel)
     const espressoImg = espressoCard.locator("img");
     await expect(espressoImg).toHaveCount(1);
     const espressoSrc = await espressoImg.getAttribute("src");
     expect(decodeURIComponent(espressoSrc ?? "")).toContain(
-      "/products/reference/500g_black_reference.jpg",
+      "/products/variants/espresso-250g.png",
     );
 
     const rangXayImg = rangXayCard.locator("img");
     await expect(rangXayImg).toHaveCount(1);
     const rangXaySrc = await rangXayImg.getAttribute("src");
     expect(decodeURIComponent(rangXaySrc ?? "")).toContain(
-      "/products/reference/500g_sand_reference.jpg",
+      "/products/variants/rang-xay-250g-v2.png",
     );
 
     // 5. No carousel controls (no next/prev arrows, no dots, no thumbnails)
@@ -77,27 +78,26 @@ test.describe("Storefront Product UX - Direct Purchase Flow", () => {
     await expect(buyNowBtn).toBeVisible();
     await expect(addToCartBtn).toBeVisible();
 
-    // 7. Old XEM CHI TIẾT is absent; no catalog link to PDP
-    await expect(page.locator("text=/xem chi tiết/i")).toHaveCount(0);
-    const cardLinks = espressoCard.locator("a");
-    for (let i = 0; i < (await cardLinks.count()); i++) {
-      const href = await cardLinks.nth(i).getAttribute("href");
-      expect(href).not.toContain("/san-pham/");
-    }
+    // 7. Catalog cards provide PDP links to product specifications & declaration dossier
+    const detailLink = espressoCard.getByRole("link", { name: /Chi tiết sản phẩm/i });
+    await expect(detailLink).toHaveAttribute("href", /\/san-pham\/dev-demo-delivn-espresso/);
 
     // 8. Development copy absent; neutral factual copy displayed
     await expect(page.locator("text=Dữ liệu sản phẩm DELIVN dùng cho phát triển cục bộ")).toHaveCount(0);
     await expect(
-      espressoCard.locator("text=Cà phê hạt rang — lựa chọn 250g hoặc 500g."),
+      espressoCard.getByText(COFFEE_LINE_DETAILS.espresso.catalogDescription),
     ).toBeVisible();
     await expect(
-      rangXayCard.locator("text=Cà phê rang xay — lựa chọn 250g hoặc 500g."),
+      rangXayCard.getByText(COFFEE_LINE_DETAILS.rang_xay.catalogDescription),
     ).toBeVisible();
 
-    // 9. Variant toggle on card updates displayed price immediately
+    // 9. Variant toggle on card updates displayed price & variant image immediately
     await expect(espressoCard.getByText("173.000 ₫")).toBeVisible();
     await espressoCard.getByRole("radio", { name: "500g" }).click();
     await expect(espressoCard.getByText("345.000 ₫")).toBeVisible();
+    expect(decodeURIComponent((await espressoCard.locator("img").last().getAttribute("src")) ?? "")).toContain(
+      "/products/variants/espresso-500g.png",
+    );
 
     // 10. Secondary action: THÊM VÀO GIỎ remains on /san-pham and updates count
     await addToCartBtn.click();
@@ -117,7 +117,7 @@ test.describe("Storefront Product UX - Direct Purchase Flow", () => {
     await page.goto("/san-pham");
     const espressoCard = page
       .getByRole("article")
-      .filter({ hasText: DEMO_PRODUCTS[0].name });
+      .filter({ hasText: E2E_ESPRESSO_NAME });
 
     await espressoCard.getByRole("radio", { name: "250g" }).click();
     await espressoCard.getByRole("button", { name: "MUA NGAY" }).click();
@@ -147,8 +147,7 @@ test.describe("Storefront Product UX - Direct Purchase Flow", () => {
       );
       expect(noCatalogOverflow).toBe(true);
 
-      const artifactDir = "C:/Users/Admin/.gemini/antigravity-ide/brain/4cae4f7b-3c03-4295-9fe9-5cb125d0a53e/screenshots";
-      const catalogPath = `${artifactDir}/catalog-${vp.name}.png`;
+      const catalogPath = testInfo.outputPath(`catalog-${vp.name}.png`);
       const catalogScreenshot = await page.screenshot({ path: catalogPath, fullPage: true });
       await testInfo.attach(`catalog-${vp.name}`, {
         body: catalogScreenshot,

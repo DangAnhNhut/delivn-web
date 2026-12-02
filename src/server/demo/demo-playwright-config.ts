@@ -20,7 +20,11 @@ export function resolveDemoPlaywrightConfig(environment: Record<string, string |
   );
   const webServerEnvironment: Record<string, string | undefined> = {
     ...inheritedEnvironment,
+    BETTER_AUTH_URL: BASE_URL,
     DATABASE_URL: demo.databaseUrl,
+    DELIVN_ENABLE_ORDER_SUBMISSION: "true",
+    DELIVN_TEST_SHIPPING_RATE_VND:
+      inheritedEnvironment.DELIVN_TEST_SHIPPING_RATE_VND ?? "30000",
   };
 
   if (browserChannel) {

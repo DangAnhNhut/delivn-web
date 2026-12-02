@@ -1,7 +1,13 @@
 import { expect, type Page } from "@playwright/test";
 
+import { COFFEE_LINE_DETAILS } from "../../src/data/content/products";
 import { DEMO_PRODUCTS, DEMO_VARIANTS } from "../../src/server/demo/demo-data";
 import { readOrderByNumber } from "./demo-db";
+
+export const E2E_ESPRESSO_NAME = COFFEE_LINE_DETAILS.espresso.officialName;
+export const E2E_RANG_XAY_NAME = COFFEE_LINE_DETAILS.rang_xay.officialName;
+export const E2E_ESPRESSO_250_ALT = `${E2E_ESPRESSO_NAME} — 250g`;
+export const E2E_ESPRESSO_500_ALT = `${E2E_ESPRESSO_NAME} — 500g`;
 
 export const E2E_CUSTOMER = {
   name: "E2E Customer",
@@ -18,7 +24,7 @@ export const E2E_CUSTOMER = {
 
 export async function addEspresso250ToCart(page: Page): Promise<void> {
   await page.goto("/san-pham");
-  const product = page.getByRole("article").filter({ hasText: DEMO_PRODUCTS[0].name });
+  const product = page.getByRole("article").filter({ hasText: E2E_ESPRESSO_NAME });
   await expect(product).toBeVisible();
 
   await product.getByRole("radio", { name: /250g/i }).click();
@@ -38,8 +44,8 @@ export async function addEspresso250ToCart(page: Page): Promise<void> {
 
 export async function continueToCheckout(page: Page): Promise<void> {
   await page.goto("/gio-hang");
-  await expect(page.getByRole("link", { name: DEMO_PRODUCTS[0].name })).toBeVisible();
-  await expect(page.getByLabel(new RegExp(`Số lượng ${DEMO_PRODUCTS[0].name}`))).toHaveText("1");
+  await expect(page.getByRole("link", { name: E2E_ESPRESSO_NAME })).toBeVisible();
+  await expect(page.getByLabel(new RegExp(`Số lượng ${E2E_ESPRESSO_NAME}`))).toHaveText("1");
   await page.getByRole("link", { name: /TIẾP TỤC THANH TOÁN/i }).click();
   await expect(page).toHaveURL(/\/thanh-toan$/);
 }

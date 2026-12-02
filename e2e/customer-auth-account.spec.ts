@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { DEMO_PRODUCTS, DEMO_VARIANTS } from "../src/server/demo/demo-data";
+import { DEMO_VARIANTS } from "../src/server/demo/demo-data";
 import {
   acceptCheckoutTerms,
   addEspresso250ToCart,
   E2E_CUSTOMER,
+  E2E_ESPRESSO_NAME,
   fillCheckoutDetails,
 } from "./support/commerce-flow";
 import {
@@ -75,11 +76,9 @@ test.describe.serial("customer authentication and owned orders", () => {
   }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/");
-    await page.getByRole("region", { name: "Giới thiệu DELIVN" })
-      .getByRole("link", { name: "CHỌN CÀ PHÊ CỦA BẠN" })
-      .click();
+    await page.getByRole("link", { name: "XEM TOÀN BỘ SẢN PHẨM" }).click();
 
-    const product = page.getByRole("article").filter({ hasText: DEMO_PRODUCTS[0].name });
+    const product = page.getByRole("article").filter({ hasText: E2E_ESPRESSO_NAME });
     await product.getByRole("radio", { name: /250g/i }).click();
     await product.getByRole("button", { name: "MUA NGAY" }).click();
 
@@ -118,7 +117,8 @@ test.describe.serial("customer authentication and owned orders", () => {
         note: E2E_CUSTOMER.note,
       },
       paymentMethod: "cod",
-      items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1 }],
+      expectedSubtotalVnd: 173_000,
+      items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1, expectedUnitPriceVnd: 173_000 }],
     });
     expect(JSON.stringify(placed.requestBody)).not.toContain("userId");
 
@@ -188,7 +188,8 @@ test.describe.serial("customer authentication and owned orders", () => {
           note: GUEST_NOTE,
         },
         paymentMethod: "cod",
-        items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1 }],
+        expectedSubtotalVnd: 173_000,
+        items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1, expectedUnitPriceVnd: 173_000 }],
       },
     });
     expect(response.status()).toBe(401);

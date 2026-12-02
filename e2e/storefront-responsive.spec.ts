@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { DEMO_PRODUCTS } from "../src/server/demo/demo-data";
-import { addEspresso250ToCart } from "./support/commerce-flow";
+import {
+  addEspresso250ToCart,
+  E2E_ESPRESSO_250_ALT,
+  E2E_ESPRESSO_NAME,
+} from "./support/commerce-flow";
 import { monitorRuntime } from "./support/runtime-monitor";
 import { authenticateE2eUser, E2E_LEGACY_EMAIL } from "./support/auth";
 
@@ -23,8 +26,8 @@ for (const viewport of viewports) {
     const runtime = monitorRuntime(page);
 
     await page.goto("/san-pham");
-    await expect(page.getByRole("heading", { name: DEMO_PRODUCTS[0].name })).toBeVisible();
-    const catalogImage = page.getByAltText("Bao bì DELIVN Espresso").first();
+    await expect(page.getByRole("heading", { name: E2E_ESPRESSO_NAME })).toBeVisible();
+    const catalogImage = page.getByAltText(E2E_ESPRESSO_250_ALT).first();
     await expect(catalogImage).toBeVisible();
     expect(await catalogImage.evaluate((image: HTMLImageElement) => image.naturalWidth > 0)).toBe(true);
     await expectNoHorizontalOverflow(page);

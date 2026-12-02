@@ -42,7 +42,7 @@ test.describe.serial("commerce checkout scenarios", () => {
     await expect(page.getByText("Chưa xác định", { exact: true })).toBeVisible();
     await expect(
       page.getByText(
-        "Phí vận chuyển cần được xác định theo địa chỉ nhận hàng và biểu phí thực tế của đơn vị vận chuyển trước khi hoàn tất đơn hàng.",
+        "Vui lòng nhập đầy đủ địa chỉ nhận hàng để xác nhận phí vận chuyển trước khi đặt hàng.",
       ).first(),
     ).toBeVisible();
 
@@ -65,7 +65,8 @@ test.describe.serial("commerce checkout scenarios", () => {
           note: SCENARIO_A_NOTE,
         },
         paymentMethod: "cod",
-        items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1 }],
+        expectedSubtotalVnd: 173_000,
+        items: [{ variantId: DEMO_VARIANTS[0].id, quantity: 1, expectedUnitPriceVnd: 173_000 }],
       },
     });
 
@@ -98,8 +99,8 @@ test.describe.serial("commerce checkout scenarios", () => {
     // Verify quote arrives and submit button becomes enabled
     const submitButton = page.getByRole("button", { name: "ĐẶT HÀNG" });
     await expect(submitButton).toBeEnabled();
-    await expect(page.getByText("30.000 ₫", { exact: true })).toBeVisible();
-    await expect(page.getByText("203.000 ₫", { exact: true })).toBeVisible();
+    await expect(page.getByText("+30.000 ₫", { exact: true })).toBeVisible();
+    await expect(page.getByText("203.000 ₫", { exact: true }).first()).toBeVisible();
 
     const responsePromise = page.waitForResponse(
       (response) =>
@@ -114,8 +115,8 @@ test.describe.serial("commerce checkout scenarios", () => {
     ).toBeVisible();
     const orderNumber = await page.getByText(/^DLV-\d{8}-\d{6}$/).textContent();
     expect(orderNumber).toBeTruthy();
-    await expect(page.getByText("203.000 ₫", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "GIỎ HÀNG (0)" }).first()).toBeVisible();
+    await expect(page.getByText("203.000 ₫", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Giỏ hàng$/i }).first()).toBeVisible();
 
     await expectPersistedEspresso250Order(orderNumber!, 30_000);
     runtime.assertClean();

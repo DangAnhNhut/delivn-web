@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { DEMO_PRODUCTS } from "../src/server/demo/demo-data";
 import {
   acceptCheckoutTerms,
+  E2E_ESPRESSO_500_ALT,
+  E2E_ESPRESSO_NAME,
   expectPersistedEspresso250Order,
   fillCheckoutDetails,
 } from "./support/commerce-flow";
@@ -32,13 +33,15 @@ test("homepage visitor completes the direct customer sales journey", async ({ pa
   const runtime = monitorRuntime(page);
 
   await page.goto("/");
-  const homepageHero = page.getByRole("region", { name: "Giới thiệu DELIVN" });
+  const homepageHero = page.getByRole("region", {
+    name: "DELIVN — Câu chuyện cà phê Tây Nguyên",
+  });
   await expect(homepageHero).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: /CÀ PHÊ VIỆT.*TÂY NGUYÊN/i }),
+    page.getByRole("heading", { level: 1, name: /CÀ PHÊ.*TÂY NGUYÊN/i }),
   ).toBeVisible();
 
-  await homepageHero.getByRole("link", { name: "CHỌN CÀ PHÊ CỦA BẠN" }).click();
+  await page.getByRole("link", { name: "XEM TOÀN BỘ SẢN PHẨM" }).click();
   await expect(page).toHaveURL(/\/san-pham$/);
   await expect(
     page.getByRole("heading", { level: 1, name: /CÀ PHÊ DELIVN/i }),
@@ -46,9 +49,9 @@ test("homepage visitor completes the direct customer sales journey", async ({ pa
 
   const catalogProduct = page
     .getByRole("article")
-    .filter({ hasText: DEMO_PRODUCTS[0].name });
+    .filter({ hasText: E2E_ESPRESSO_NAME });
   await expect(catalogProduct).toBeVisible();
-  await expect(catalogProduct).toContainText("CÀ PHÊ HẠT RANG ESPRESSO");
+  await expect(catalogProduct).toContainText(E2E_ESPRESSO_NAME);
   await expect(catalogProduct).toContainText("250g");
 
   // Select Espresso 250g
@@ -151,10 +154,10 @@ test("homepage visitor completes the direct customer sales journey", async ({ pa
   ).toBeVisible();
   const orderNumber = await page.getByText(/^DLV-\d{8}-\d{6}$/).textContent();
   expect(orderNumber).toBeTruthy();
-  await expect(page.getByText("203.000 ₫", { exact: true })).toBeVisible();
+  await expect(page.getByText("203.000 ₫", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Thanh toán khi nhận hàng", { exact: true })).toBeVisible();
   await expect(page.getByText("Chưa thanh toán", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "GIỎ HÀNG (0)" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Giỏ hàng$/i }).first()).toBeVisible();
 
   await expectPersistedEspresso250Order(orderNumber!);
   runtime.assertClean();
@@ -169,7 +172,7 @@ test("catalog visitor can add to cart, remain on catalog, and view in cart", asy
   await page.goto("/san-pham");
   const catalogProduct = page
     .getByRole("article")
-    .filter({ hasText: DEMO_PRODUCTS[0].name });
+    .filter({ hasText: E2E_ESPRESSO_NAME });
   await expect(catalogProduct).toBeVisible();
 
   // Choose 500g variant
@@ -194,9 +197,9 @@ test("catalog visitor can add to cart, remain on catalog, and view in cart", asy
   await expect(
     page.getByText("1 sản phẩm đang chờ bạn hoàn tất đơn hàng.", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByAltText("Bao bì DELIVN Espresso")).toHaveAttribute(
+  await expect(page.getByAltText(E2E_ESPRESSO_500_ALT)).toHaveAttribute(
     "src",
-    "/products/reference/500g_black_reference.jpg",
+    "/products/variants/espresso-500g.png",
   );
   await expect(page.getByText("345.000 ₫", { exact: true }).first()).toBeVisible();
 

@@ -73,12 +73,27 @@ describe("resolveDemoPlaywrightConfig", () => {
       databaseUrl: e2eUrl,
       webServer: {
         command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
-        env: expect.objectContaining({ DATABASE_URL: e2eUrl }),
+        env: expect.objectContaining({
+          BETTER_AUTH_URL: "http://127.0.0.1:3100",
+          DATABASE_URL: e2eUrl,
+          DELIVN_ENABLE_ORDER_SUBMISSION: "true",
+          DELIVN_TEST_SHIPPING_RATE_VND: "30000",
+        }),
         reuseExistingServer: false,
         url: "http://127.0.0.1:3100",
       },
     });
     expect(result.webServer.env.DATABASE_URL).not.toContain("delivn_dev");
+  });
+
+  it("refuses to build Playwright config in production", () => {
+    expect(() =>
+      resolveDemoPlaywrightConfig({
+        NODE_ENV: "production",
+        DELIVN_ENABLE_DEMO_SEED: "true",
+        DELIVN_E2E_DATABASE_URL: "postgresql://e2e:secret@127.0.0.1:5432/delivn_e2e",
+      }),
+    ).toThrow(/disabled in production/i);
   });
 
   it("inherits no undefined environment entries", () => {
