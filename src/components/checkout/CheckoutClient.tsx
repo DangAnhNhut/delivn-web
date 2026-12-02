@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { VietQrCodeBox } from "@/components/payment/VietQrCodeBox";
 import { useCart } from "@/components/cart/CartProvider";
 import type { OrderDTO, PaymentMethod } from "@/contracts";
 import { presentCheckoutError } from "@/lib/checkout/checkout-errors";
@@ -275,7 +276,7 @@ export function CheckoutClient({
       return;
     }
 
-    const inputResult = createCheckoutInput(values, items);
+    const inputResult = createCheckoutInput(values, items, { bankTransferEnabled });
     if (!inputResult.ok) {
       setFieldErrors(inputResult.fieldErrors);
       setSubmission({
@@ -421,85 +422,9 @@ export function CheckoutClient({
               </p>
             ) : null}
             {order.paymentMethod === "bank_transfer" && order.bankTransfer ? (
-              <section
-                data-bank-transfer-instructions
-                className="mx-auto mt-7 max-w-2xl border border-border bg-cream px-6 py-6 text-left"
-              >
-                <p className="text-xs font-bold tracking-[0.18em] text-foreground uppercase">
-                  THÔNG TIN CHUYỂN KHOẢN CÔNG TY (VIETQR)
-                </p>
-                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      NGÂN HÀNG
-                    </dt>
-                    <dd className="mt-1 font-semibold text-foreground">
-                      {order.bankTransfer.bankName}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      CHỦ TÀI KHOẢN
-                    </dt>
-                    <dd className="mt-1 font-semibold text-foreground">
-                      {order.bankTransfer.accountHolder}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      SỐ TÀI KHOẢN
-                    </dt>
-                    <dd className="mt-1 flex items-center gap-2 font-mono font-semibold text-foreground">
-                      <span>{order.bankTransfer.accountNumber}</span>
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard?.writeText(order.bankTransfer!.accountNumber)}
-                        className="border border-border px-2 py-0.5 text-[10px] font-bold uppercase hover:border-foreground"
-                      >
-                        Sao chép
-                      </button>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      SỐ TIỀN CHÍNH XÁC
-                    </dt>
-                    <dd className="mt-1 font-semibold text-accent">
-                      {formatVnd(order.bankTransfer.amountVnd)}
-                    </dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      NỘI DUNG CHUYỂN KHOẢN
-                    </dt>
-                    <dd className="mt-1 flex items-center gap-2 font-mono font-semibold text-foreground">
-                      <span>{order.bankTransfer.transferReference}</span>
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard?.writeText(order.bankTransfer!.transferReference)}
-                        className="border border-border px-2 py-0.5 text-[10px] font-bold uppercase hover:border-foreground"
-                      >
-                        Sao chép
-                      </button>
-                    </dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-[10px] font-bold tracking-[0.14em] text-foreground-muted uppercase">
-                      MÃ DỮ LIỆU VIETQR (EMVCo)
-                    </dt>
-                    <dd className="mt-1 flex items-center gap-2 break-all font-mono text-xs text-foreground-muted">
-                      <span>{order.bankTransfer.vietQrPayload}</span>
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard?.writeText(order.bankTransfer!.vietQrPayload)}
-                        className="shrink-0 border border-border px-2 py-0.5 text-[10px] font-bold text-foreground uppercase hover:border-foreground"
-                      >
-                        Sao chép QR
-                      </button>
-                    </dd>
-                  </div>
-                </dl>
-              </section>
+              <div className="mx-auto mt-7 max-w-2xl">
+                <VietQrCodeBox bankTransfer={order.bankTransfer} />
+              </div>
             ) : null}
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <Link

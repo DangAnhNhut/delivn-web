@@ -75,6 +75,17 @@ type OrderCheckoutRepository<TTransaction> = {
   insertOrder(transaction: TTransaction, order: NewOrder): Promise<OrderRecord>;
   insertOrderItems(transaction: TTransaction, items: readonly NewOrderItem[]): Promise<void>;
   insertInitialStatus(transaction: TTransaction, orderId: string): Promise<void>;
+  insertOrderFulfillmentSnapshot?(
+    transaction: TTransaction,
+    data: {
+      orderId: string;
+      bankName?: string;
+      bankAccountNumber?: string;
+      bankAccountHolder?: string;
+      transferReference?: string;
+      vietqrPayload?: string;
+    },
+  ): Promise<void>;
 };
 
 export type CheckoutDependencies<TTransaction> = {
@@ -305,19 +316,29 @@ export function createCheckoutService<TTransaction = DbTransaction>(
 
         const dto = mapOrderToDto(order);
         if (input.paymentMethod === "bank_transfer" && bankConfig.enabled) {
+          const transferReference = buildTransferReference(order.orderNumber);
+          const vietQrPayload = buildVietQrPayload({
+            bankBin: bankConfig.bankBin,
+            accountNumber: bankConfig.accountNumber,
+            amountVnd: order.totalVnd,
+            orderNumber: order.orderNumber,
+          });
           dto.bankTransfer = {
             bankName: bankConfig.bankName,
             accountNumber: bankConfig.accountNumber,
             accountHolder: bankConfig.accountHolder,
             amountVnd: order.totalVnd,
-            transferReference: buildTransferReference(order.orderNumber),
-            vietQrPayload: buildVietQrPayload({
-              bankBin: bankConfig.bankBin,
-              accountNumber: bankConfig.accountNumber,
-              amountVnd: order.totalVnd,
-              orderNumber: order.orderNumber,
-            }),
+            transferReference,
+            vietQrPayload,
           };
+          await deps.orderRepository.insertOrderFulfillmentSnapshot?.(transaction, {
+            orderId: order.id,
+            bankName: bankConfig.bankName,
+            bankAccountNumber: bankConfig.accountNumber,
+            bankAccountHolder: bankConfig.accountHolder,
+            transferReference,
+            vietqrPayload: vietQrPayload,
+          });
         }
         return dto;
       });

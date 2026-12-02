@@ -8,6 +8,7 @@ import { CheckoutValidationError } from "@/server/errors/commerce-error";
 import { closeDb, getDb } from "@/server/db";
 import {
   inventory,
+  orderFulfillments,
   orderItems,
   orderStatusHistory,
   orders,
@@ -111,6 +112,7 @@ describeDatabase("PostgreSQL COD & Bank Transfer checkout integration", () => {
     const userOrders = await db.select({ id: orders.id }).from(orders).where(eq(orders.userId, userId));
     const userOrderIds = userOrders.map((r) => r.id);
     if (userOrderIds.length > 0) {
+      await db.delete(orderFulfillments).where(inArray(orderFulfillments.orderId, userOrderIds));
       await db.delete(orderStatusHistory).where(inArray(orderStatusHistory.orderId, userOrderIds));
       await db.delete(orderItems).where(inArray(orderItems.orderId, userOrderIds));
       await db.delete(orders).where(inArray(orders.id, userOrderIds));

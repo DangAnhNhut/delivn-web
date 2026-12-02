@@ -1,3 +1,4 @@
+import { VietQrCodeBox } from "@/components/payment/VietQrCodeBox";
 import type { CustomerOrderDetailDTO } from "@/contracts";
 import { formatVnd } from "@/lib/storefront/product-presentation";
 
@@ -55,8 +56,33 @@ export function OrderDetail({ order }: { order: CustomerOrderDetailDTO }) {
               {order.paymentMethod} ({order.paymentStatus})
             </dd>
           </div>
+          {order.shipping && (order.shipping.carrierName || order.shipping.trackingNumber) ? (
+            <div className="col-span-2 border-t border-border pt-4">
+              <dt className="text-xs uppercase text-foreground-muted">Vận chuyển &amp; mã vận đơn</dt>
+              <dd className="mt-1 space-y-1 text-sm">
+                {order.shipping.carrierName ? (
+                  <p>Đơn vị vận chuyển: <span className="font-semibold">{order.shipping.carrierName}</span></p>
+                ) : null}
+                {order.shipping.trackingNumber ? (
+                  <p>Mã vận đơn: <span className="font-mono font-semibold">{order.shipping.trackingNumber}</span></p>
+                ) : null}
+                {order.shipping.trackingUrl && order.shipping.trackingUrl.startsWith("https://") ? (
+                  <a
+                    href={order.shipping.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-xs font-bold uppercase text-accent underline"
+                  >
+                    Tra cứu vận đơn →
+                  </a>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </section>
+
+      {order.bankTransfer ? <VietQrCodeBox bankTransfer={order.bankTransfer} /> : null}
 
       <section>
         <h2 className="font-bold uppercase">Sản phẩm</h2>

@@ -88,6 +88,7 @@ export function composeCustomerAddress(
 export function createCheckoutInput(
   values: CheckoutFormValues,
   items: readonly CartItem[],
+  options?: { bankTransferEnabled?: boolean },
 ): CheckoutInputResult {
   const province = getProvinceByCode(values.provinceCode);
   const commune = getCommuneByCode(values.communeCode);
@@ -101,7 +102,7 @@ export function createCheckoutInput(
   if (!addressDetail || addressDetail.length > MAX_ADDRESS_DETAIL_LENGTH) {
     structuredFieldErrors.addressDetail = fieldMessages.addressDetail;
   }
-  if (values.paymentMethod === "bank_transfer") {
+  if (values.paymentMethod === "bank_transfer" && !options?.bankTransferEnabled) {
     structuredFieldErrors.paymentMethod =
       "Phương thức chuyển khoản ngân hàng đang được cập nhật, vui lòng chọn Thanh toán khi nhận hàng (COD).";
   }

@@ -13,6 +13,17 @@ export function createCustomerOrderService(repository: Repository = createCustom
       const record = await repository.findDetailByOrderNumberAndUserId(orderNumber, userId);
       if (!record) return null;
       const { order, items, statusHistory } = record;
+      const fulfillment = "fulfillment" in record ? record.fulfillment : null;
+      const showBankTransfer =
+        order.paymentMethod === "bank_transfer" &&
+        order.paymentStatus === "pending" &&
+        order.orderStatus !== "cancelled" &&
+        fulfillment?.bankName &&
+        fulfillment.bankAccountNumber &&
+        fulfillment.bankAccountHolder &&
+        fulfillment.transferReference &&
+        fulfillment.vietqrPayload;
+
       return {
         orderNumber: order.orderNumber,
         totalVnd: order.totalVnd,
@@ -26,6 +37,27 @@ export function createCustomerOrderService(repository: Repository = createCustom
         shippingFeeVnd: order.shippingFeeVnd,
         items: items.map((item) => ({ productName: item.productNameSnapshot, variantName: item.variantNameSnapshot, unitPriceVnd: item.unitPriceVndSnapshot, quantity: item.quantity, lineTotalVnd: item.lineTotalVnd })),
         statusHistory: statusHistory.map((entry) => ({ fromStatus: entry.fromStatus, toStatus: entry.toStatus, note: entry.note, createdAt: entry.createdAt.toISOString() })),
+        ...(fulfillment && (fulfillment.carrierName || fulfillment.trackingNumber || fulfillment.trackingUrl)
+          ? {
+              shipping: {
+                carrierName: fulfillment.carrierName,
+                trackingNumber: fulfillment.trackingNumber,
+                trackingUrl: fulfillment.trackingUrl,
+              },
+            }
+          : {}),
+        ...(showBankTransfer
+          ? {
+              bankTransfer: {
+                bankName: fulfillment.bankName!,
+                accountNumber: fulfillment.bankAccountNumber!,
+                accountHolder: fulfillment.bankAccountHolder!,
+                amountVnd: order.totalVnd,
+                transferReference: fulfillment.transferReference!,
+                vietQrPayload: fulfillment.vietqrPayload!,
+              },
+            }
+          : {}),
       };
     },
   };

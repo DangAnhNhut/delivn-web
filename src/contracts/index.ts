@@ -9,5 +9,6 @@ export type {
   ProductMediaDTO,
   ProductVariantDTO,
 } from "./product";
+export * from "./admin-order";
 export * from "./customer-order";
 export * from "./payment-confirmation";

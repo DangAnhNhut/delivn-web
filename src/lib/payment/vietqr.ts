@@ -1,3 +1,5 @@
+import QRCode from "qrcode";
+
 export type VietQrPayloadInput = {
   bankBin: string;
   accountNumber: string;
@@ -63,5 +65,14 @@ export function buildVietQrPayload(input: VietQrPayloadInput): string {
     "6304"; // CRC tag + length
 
   return `${body}${crc16Ccitt(body)}`;
+}
+
+export async function renderVietQrSvg(payload: string): Promise<string> {
+  return QRCode.toString(payload, {
+    type: "svg",
+    errorCorrectionLevel: "M",
+    margin: 2,
+    width: 220,
+  });
 }
 

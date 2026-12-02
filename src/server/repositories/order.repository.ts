@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/contracts";
 import type { DbTransaction } from "@/server/db";
-import { orderItems, orders, orderStatusHistory } from "@/server/db/schema";
+import { orderFulfillments, orderItems, orders, orderStatusHistory } from "@/server/db/schema";
 
 export type OrderRecord = {
   id: string;
@@ -108,6 +108,20 @@ export function createOrderRepository() {
         fromStatus: null,
         toStatus: "pending",
       });
+    },
+
+    async insertOrderFulfillmentSnapshot(
+      tx: DbTransaction,
+      data: {
+        orderId: string;
+        bankName?: string;
+        bankAccountNumber?: string;
+        bankAccountHolder?: string;
+        transferReference?: string;
+        vietqrPayload?: string;
+      },
+    ): Promise<void> {
+      await tx.insert(orderFulfillments).values(data);
     },
   };
 }
