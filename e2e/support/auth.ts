@@ -9,10 +9,16 @@ export const E2E_AUTH_EMAILS = [
   "e2e-auth-journey-a@invalid.example",
   "e2e-auth-journey-b@invalid.example",
   "e2e-auth-session-expiry@invalid.example",
+  "e2e-admin-operator@invalid.example",
+  "e2e-admin-customer@invalid.example",
+  "e2e-admin-other@invalid.example",
 ] as const;
 
 export const E2E_AUTH_PASSWORD = "E2eValidationPassword123!";
 export const E2E_LEGACY_EMAIL = "e2e-legacy@invalid.example";
+export const E2E_ADMIN_OPERATOR_EMAIL = "e2e-admin-operator@invalid.example";
+export const E2E_ADMIN_CUSTOMER_EMAIL = "e2e-admin-customer@invalid.example";
+export const E2E_ADMIN_OTHER_EMAIL = "e2e-admin-other@invalid.example";
 type BrowserCookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
 const cachedCookies = new Map<string, BrowserCookies>();
 
@@ -68,6 +74,21 @@ export async function cleanupE2eAuthUsers(
   const database = createDemoDatabase(environment);
   try {
     await database.assertTarget();
+    await database.query(
+      `delete from admin_audit_logs where actor_user_id in (select id from "user" where email = any($1::text[]))`,
+      [[...emails]],
+    );
+    await database.query(
+      `delete from payment_confirmations where confirmed_by_user_id in (select id from "user" where email = any($1::text[]))`,
+      [[...emails]],
+    );
+    await database.query(
+      `delete from order_fulfillments
+       where cod_reconciled_by_user_id in (select id from "user" where email = any($1::text[]))
+          or cancelled_by_user_id in (select id from "user" where email = any($1::text[]))
+          or refund_confirmed_by_user_id in (select id from "user" where email = any($1::text[]))`,
+      [[...emails]],
+    );
     await database.query('delete from "user" where email = any($1::text[])', [[...emails]]);
     await database.query('delete from "rate_limit"');
   } finally {
@@ -106,6 +127,26 @@ export async function readE2eUserId(email: string): Promise<string | null> {
       [email],
     );
     return result.rows[0]?.id ?? null;
+  } finally {
+    await database.close();
+  }
+}
+
+export async function setE2eUserRole(
+  email: string,
+  role: "admin" | "customer",
+): Promise<void> {
+  if (!E2E_AUTH_EMAILS.includes(email as (typeof E2E_AUTH_EMAILS)[number])) {
+    throw new Error("Refusing to change role for a non-E2E identity.");
+  }
+  const environment = loadDemoEnvironment(process.env);
+  const database = createDemoDatabase(environment);
+  try {
+    await database.assertTarget();
+    await database.query(
+      'update "user" set role = $2, email_verified = true, updated_at = now() where email = $1',
+      [email, role],
+    );
   } finally {
     await database.close();
   }
