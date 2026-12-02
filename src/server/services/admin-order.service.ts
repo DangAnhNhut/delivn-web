@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 
 import type {
   AdminDashboardSummaryDTO,
@@ -124,6 +124,31 @@ export type AdminOrderFilter = {
 
 export type ReportType = "orders" | "reconciliation" | "invoices";
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function parseFilterBoundary(raw: string, bound: "start" | "end"): Date {
+  const trimmed = raw.trim();
+  const normalized = DATE_ONLY_PATTERN.test(trimmed)
+    ? `${trimmed}${bound === "start" ? "T00:00:00.000+07:00" : "T23:59:59.999+07:00"}`
+    : trimmed;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new CheckoutValidationError("Khoảng thời gian lọc không hợp lệ.");
+  }
+  return parsed;
+}
+
+function buildDateRangeConditions(dateFrom?: string, dateTo?: string): SQL[] {
+  const conditions: SQL[] = [];
+  if (dateFrom?.trim()) {
+    conditions.push(gte(orders.createdAt, parseFilterBoundary(dateFrom, "start")));
+  }
+  if (dateTo?.trim()) {
+    conditions.push(lte(orders.createdAt, parseFilterBoundary(dateTo, "end")));
+  }
+  return conditions;
+}
+
 export function createAdminOrderService() {
   const db = getDb();
 
@@ -132,9 +157,7 @@ export function createAdminOrderService() {
       dateFrom?: string;
       dateTo?: string;
     }): Promise<AdminDashboardSummaryDTO> {
-      const conditions = [];
-      if (filter?.dateFrom) conditions.push(gte(orders.createdAt, new Date(filter.dateFrom)));
-      if (filter?.dateTo) conditions.push(lte(orders.createdAt, new Date(filter.dateTo)));
+      const conditions = buildDateRangeConditions(filter?.dateFrom, filter?.dateTo);
 
       const allOrders = await db
         .select({
@@ -210,7 +233,10 @@ export function createAdminOrderService() {
     }> {
       const page = Math.max(1, filter.page ?? 1);
       const pageSize = Math.min(100, Math.max(1, filter.pageSize ?? 20));
-      const conditions = [];
+      const conditions: Array<SQL | undefined> = buildDateRangeConditions(
+        filter.dateFrom,
+        filter.dateTo,
+      );
       if (filter.search?.trim()) {
         const term = `%${filter.search.trim()}%`;
         conditions.push(
@@ -223,8 +249,6 @@ export function createAdminOrderService() {
       }
       if (filter.orderStatus) conditions.push(eq(orders.orderStatus, filter.orderStatus));
       if (filter.paymentMethod) conditions.push(eq(orders.paymentMethod, filter.paymentMethod));
-      if (filter.dateFrom) conditions.push(gte(orders.createdAt, new Date(filter.dateFrom)));
-      if (filter.dateTo) conditions.push(lte(orders.createdAt, new Date(filter.dateTo)));
 
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
       const [countRow] = await db
@@ -867,9 +891,7 @@ export function createAdminOrderService() {
       dateFrom?: string;
       dateTo?: string;
     }): Promise<{ filename: string; csv: string }> {
-      const conditions = [];
-      if (params.dateFrom) conditions.push(gte(orders.createdAt, new Date(params.dateFrom)));
-      if (params.dateTo) conditions.push(lte(orders.createdAt, new Date(params.dateTo)));
+      const conditions = buildDateRangeConditions(params.dateFrom, params.dateTo);
 
       const rows = await db
         .select({

@@ -33,18 +33,21 @@ describe("Admin API authorization & no-store", () => {
     );
     const guestRes = await getAdminOrders(new Request("http://local/api/admin/orders"));
     expect(guestRes.status).toBe(401);
+    expect(guestRes.headers.get("Cache-Control")).toBe("no-store");
 
     mocks.requireAdmin.mockRejectedValueOnce(
       new CommerceError("FORBIDDEN", "Bạn không có quyền truy cập khu vực quản trị.", 403),
     );
     const custRes = await getAdminOrders(new Request("http://local/api/admin/orders"));
     expect(custRes.status).toBe(403);
+    expect(custRes.headers.get("Cache-Control")).toBe("no-store");
 
     mocks.requireAdmin.mockRejectedValueOnce(
       new CommerceError("FORBIDDEN", "Bạn không có quyền truy cập khu vực quản trị.", 403),
     );
     const expRes = await exportAdminReport(new Request("http://local/api/admin/reports/export?type=orders"));
     expect(expRes.status).toBe(403);
+    expect(expRes.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("allows valid admin with Cache-Control: no-store", async () => {

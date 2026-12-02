@@ -15,7 +15,10 @@ export function errorResponse(
       ...(details === undefined ? {} : { details }),
     },
   };
-  return Response.json(body, { status });
+  return Response.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export function unexpectedErrorResponse(error: unknown): Response {
