@@ -64,6 +64,8 @@ describe("DELIVN legal content", () => {
     expect(termsHtml).toContain("hóa đơn điện tử");
     expect(termsHtml).toContain("Miễn phí vận chuyển");
     expect(termsHtml).toContain("25.000 đ");
+    expect(termsHtml).toContain("03 ngày làm việc");
+    expect(termsHtml).toContain("19/2023/QH15");
     expect(termsHtml).not.toMatch(/phụ thu/i);
 
     const paymentHtml = renderToStaticMarkup(
@@ -112,5 +114,6 @@ describe("DELIVN legal content", () => {
     expect(privacyHtml).toContain("02 ngày làm việc");
     expect(privacyHtml).toContain("10 ngày");
     expect(privacyHtml).toContain("20 ngày");
+    expect(privacyHtml).toContain("72 giờ");
   });
 });

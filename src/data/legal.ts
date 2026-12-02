@@ -151,6 +151,13 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
           "Khách hàng được quyền gửi yêu cầu đổi trả trong vòng 07 ngày kể từ khi nhận hàng. DELIVN chịu chi phí vận chuyển đổi trả nếu lỗi thuộc về DELIVN; khách hàng chịu chi phí vận chuyển nếu xuất phát từ nhu cầu thay đổi của khách hàng. Khoản tiền hoàn lại được chi trả qua chuyển khoản ngân hàng trong vòng 48 giờ làm việc sau khi yêu cầu được chấp thuận.",
         ],
       },
+      {
+        title: "TRA CỨU ĐƠN HÀNG VÀ TIẾP NHẬN KHIẾU NẠI",
+        items: [
+          "Khách hàng đã đăng nhập có thể xem lại thông tin chi tiết, trạng thái xử lý và thông tin vận đơn (nếu đã cập nhật) của từng đơn hàng tại mục Tài khoản (/tai-khoan/don-hang).",
+          `Khi có phản ánh, yêu cầu hỗ trợ hoặc khiếu nại liên quan đến đơn hàng, quý khách liên hệ hotline ${COMPANY_INFORMATION.phone} hoặc email ${COMPANY_INFORMATION.email} kèm mã đơn hàng. Theo Điều 31 Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15, DELIVN thông báo tiếp nhận khiếu nại trong thời hạn 03 ngày làm việc kể từ ngày nhận được yêu cầu.`,
+        ],
+      },
     ],
   },
   "/chinh-sach-bao-mat": {
@@ -203,7 +210,7 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
         items: [
           "Phiên đăng nhập: tối đa 07 ngày kể từ lần cấp hoặc làm mới gần nhất (cập nhật mỗi 24 giờ khi hoạt động), hoặc chấm dứt ngay khi khách hàng đăng xuất.",
           "Dữ liệu kiểm soát tần suất truy cập (IP và định danh kỹ thuật trong bảng rate_limit): lưu tạm thời theo cửa sổ kiểm soát an toàn và thu dọn định kỳ.",
-          "Dữ liệu tài khoản và lịch sử đơn hàng: lưu trữ phục vụ quản lý tài khoản, bảo hành/đổi trả và đáp ứng nghĩa vụ lưu giữ chứng từ kế toán, thương mại điện tử theo quy định pháp luật.",
+          "Dữ liệu tài khoản và lịch sử đơn hàng: tài khoản cá nhân và hồ sơ giao dịch/chứng từ tài chính áp dụng cơ chế lưu giữ riêng biệt — khi khách hàng yêu cầu xóa dữ liệu cá nhân không bắt buộc lưu giữ, hồ sơ đơn hàng và chứng từ kế toán vẫn được lưu trữ theo thời hạn quy định của pháp luật thương mại điện tử và kế toán.",
         ],
       },
       {
@@ -212,6 +219,7 @@ export const LEGAL_PAGES: Record<LegalRoute, LegalPageDefinition> = {
           "Khách hàng có các quyền theo Điều 4 Luật 91/2025/QH15: được biết về hoạt động xử lý dữ liệu; đồng ý, không đồng ý hoặc rút lại sự đồng ý; xem, chỉnh sửa hoặc yêu cầu chỉnh sửa; yêu cầu cung cấp, xóa, hạn chế xử lý, phản đối xử lý dữ liệu và khiếu nại theo quy định pháp luật.",
           `Kênh tiếp nhận yêu cầu: gửi email tới ${COMPANY_INFORMATION.email} hoặc liên hệ hotline ${COMPANY_INFORMATION.phone}, nêu rõ nội dung yêu cầu và thông tin đơn hàng/email tài khoản để đối chiếu xác minh danh tính. Quý khách không gửi mật khẩu, mã OTP hoặc ảnh CCCD qua email thông thường.`,
           "Thời hạn giải quyết theo Điều 5 Nghị định 356/2025/NĐ-CP: đối với yêu cầu rút lại sự đồng ý, hạn chế hoặc phản đối xử lý, DELIVN phản hồi trong 02 ngày làm việc và thực hiện trong 15 ngày (20 ngày nếu liên quan bên thứ ba), trừ trường hợp pháp luật quy định xử lý không cần sự đồng ý; đối với yêu cầu xem, chỉnh sửa hoặc cung cấp dữ liệu, thực hiện trong 10 ngày (15 ngày nếu cần phối hợp bên thứ ba); đối với yêu cầu xóa dữ liệu, thực hiện trong 20 ngày (30 ngày nếu cần phối hợp bên thứ ba), ngoại trừ dữ liệu bắt buộc lưu giữ theo pháp luật kế toán và thương mại điện tử.",
+          "Thông báo sự cố vi phạm dữ liệu cá nhân: theo Điều 23 Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, trường hợp phát hiện sự cố vi phạm dữ liệu cá nhân có khả năng gây tổn hại theo quy định pháp luật, doanh nghiệp thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Cục A05, Bộ Công an) chậm nhất trong vòng 72 giờ kể từ khi phát hiện.",
         ],
       },
     ],
